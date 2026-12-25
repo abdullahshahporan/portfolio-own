@@ -1,0 +1,12 @@
+:root {
+  --bg: #080a0e; --surface:#11151b; --border:#20262e; --steel:#647f99;
+  --accent:#79ddf2; --text:#e5e7eb; --muted:#9ca3af;
+  --radius: 14px; --content-width: 1440px;
+  --gutter: clamp(16px,4vw,72px);
+  --section-gap: clamp(64px,8vw,128px);
+  --hero-size: clamp(2.25rem,5vw,5rem);
+}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+@media(prefers-reduced-motion:reduce) {
+  *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; }
+}
