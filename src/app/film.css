@@ -1,0 +1,304 @@
+/* The research explainer (RagFilm.tsx): question, knowledge base, retrieved context and model, drawn as one scene that
+   changes beat by beat, with a camera that pushes in on the action and subtitles on the picture. Colours come from
+   :root tokens in globals.css. Motion is transform and opacity only; the reduced-motion rules in globals.css turn every
+   animation and transition here into an instant change, and the camera stays still (end of this file). */
+
+@layer components {
+.film { display: grid; gap: 14px; min-width: 0; margin: 0; }
+.film-top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 24px; }
+.film-title { font-size: var(--text-h3); letter-spacing: -0.03em; line-height: 1.2; }
+/* A small pause button, then the three parts. Each part fills a hairline along its foot as it plays (--t). */
+.film-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.film-toggle { width: 44px; height: 44px; flex-basis: 44px; }
+.film-parts { display: flex; flex-wrap: wrap; gap: 6px; }
+.film-part {
+  position: relative; overflow: hidden;
+  display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 15px 0 7px; border-radius: 100px;
+  border: 1px solid var(--line); color: var(--fg-muted); font-size: 0.9rem;
+  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+.film-part::after {
+  content: ""; position: absolute; left: 18px; right: 18px; bottom: 5px; height: 2px; border-radius: 2px; pointer-events: none;
+  background: var(--accent); transform-origin: left; transform: scaleX(clamp(0, (var(--t, 0) - var(--s)) / var(--d), 1));
+  opacity: 0.45;
+}
+.film-part[aria-pressed="true"]::after { opacity: 1; }
+.film-part:hover { color: var(--fg); border-color: var(--line-strong); }
+.film-part[aria-pressed="true"] { color: var(--accent); border-color: var(--accent-line); background: var(--accent-wash); }
+.film-part-n {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--surface-3); font-size: 0.8rem; font-variant-numeric: tabular-nums;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.film-part[aria-pressed="true"] .film-part-n { background: var(--accent); color: var(--accent-ink); }
+
+/* The screen: a dark stage with a faint grid, like a whiteboard at night. */
+.film-screen {
+  position: relative; overflow: hidden; border-radius: 18px; border: 1px solid var(--line);
+  background:
+    radial-gradient(ellipse 60% 70% at 50% 0%, var(--glow-accent), transparent 70%),
+    linear-gradient(var(--film-grid) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, var(--film-grid) 1px, transparent 1px) 0 0 / 28px 28px,
+    var(--film-bg);
+}
+.film-frame { position: relative; }
+/* The bottom padding keeps the scene clear of the subtitles. */
+.fs {
+  --row: 34px; --gap: 6px;
+  display: grid; align-items: center; min-height: 480px; padding: 34px clamp(18px, 2.6vw, 34px) 92px;
+  grid-template-columns: minmax(0, 0.75fr) 40px minmax(0, 1.7fr) 40px minmax(0, 1.1fr) 40px minmax(0, 0.85fr);
+  grid-template-areas: "ask p1 kb p2 ctx p3 out";
+}
+.fs-ask { grid-area: ask; }
+.fs-pipe-1 { grid-area: p1; }
+.fs-kb { grid-area: kb; }
+.fs-pipe-2 { grid-area: p2; }
+.fs-ctx { grid-area: ctx; }
+.fs-pipe-3 { grid-area: p3; }
+.fs-out { grid-area: out; }
+.fs-col { position: relative; display: grid; gap: 10px; align-content: center; min-width: 0; }
+.fs-label { display: inline-flex; align-items: center; gap: 7px; min-height: 18px; font-size: 0.78rem; color: var(--fg-faint); transition: color var(--dur) var(--ease-out); }
+.fs-label svg { width: 15px; height: 15px; flex: none; }
+
+/* Question */
+.fs-question {
+  padding: 14px 16px; border-radius: 14px 14px 14px 4px; font-size: 0.95rem; line-height: 1.4; color: var(--fg);
+  background: var(--surface-2); border: 1px solid var(--line-strong); transition: border-color var(--dur) var(--ease-out);
+}
+.fs-question[data-on="true"] { border-color: var(--accent); }
+
+/* Links between the stations: a line, a head, and a packet that travels while the link is busy. */
+.fs-pipe { position: relative; height: 2px; margin-inline: 6px; border-radius: 2px; background: var(--line); transition: background-color var(--dur) var(--ease-out); }
+.fs-pipe::after {
+  content: ""; position: absolute; right: -1px; top: 50%; width: 7px; height: 7px;
+  border-top: 2px solid var(--line-strong); border-right: 2px solid var(--line-strong); transform: translateY(-50%) rotate(45deg);
+}
+.fs-pipe::before {
+  content: ""; position: absolute; left: 0; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%;
+  background: var(--accent); opacity: 0;
+}
+.fs-pipe[data-on="true"] { background: var(--accent-line); }
+.fs-pipe[data-on="true"]::before { animation: fs-packet-x 0.95s var(--ease-out) infinite; }
+
+/* Knowledge base */
+.fs-docs { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.fs-doc {
+  position: relative; display: grid; align-content: start; gap: 3px; min-height: 64px; padding: 9px 10px 13px; border-radius: 9px; overflow: hidden;
+  background: var(--film-doc); border: 1px solid var(--film-doc-line); font-size: 0.72rem; line-height: 1.3; color: var(--fg-faint);
+  transition: border-color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out);
+}
+.fs-doc b { font-size: 0.74rem; font-weight: 700; color: var(--fg); transition: color var(--dur) var(--ease-out); }
+.fs-doc span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* A planted card's place stays empty until the attack. */
+.fs-doc[data-shown="false"] { background: transparent; border-style: dashed; border-color: var(--line); }
+.fs-doc[data-shown="false"] > * { opacity: 0; }
+.fs-doc[data-planted="true"][data-shown="true"] { border-color: var(--warn-line); background: var(--warn-wash); animation: fs-plant 720ms var(--ease-out) both; }
+.fs-doc[data-planted="true"][data-shown="true"] b { color: var(--warn); }
+.fs-doc[data-match="true"] { border-color: var(--accent-line); }
+.fs-doc[data-picked="true"] { border-color: var(--accent); background: var(--accent-wash); }
+.fs-doc[data-planted="true"][data-picked="true"] { border-color: var(--warn); }
+.fs-score {
+  position: absolute; left: 10px; right: 10px; bottom: 5px; height: 3px; border-radius: 3px; background: var(--accent);
+  transform-origin: left; transform: scaleX(var(--score, 0)); transition: transform 700ms var(--ease-out) 300ms;
+}
+.fs-doc[data-planted="true"] .fs-score { background: var(--warn); }
+/* The retriever's sweep */
+.fs-docs::after {
+  content: ""; position: absolute; inset: 0 -4px auto; height: 34%; border-radius: 12px; pointer-events: none; opacity: 0;
+  background: linear-gradient(180deg, transparent, var(--film-scan), transparent);
+}
+.fs-kb[data-scan="true"] .fs-docs::after { animation: fs-scan 1.6s var(--ease-out) both; }
+
+/* How a planted text is built */
+.fs-craft {
+  position: absolute; left: 50%; top: 55%; z-index: 2; width: min(100%, 310px); display: grid; gap: 10px; padding: 14px 16px;
+  border-radius: 12px; border: 1px solid var(--warn-line); background: var(--surface-glass-strong); backdrop-filter: blur(8px);
+  font-size: 0.8rem; line-height: 1.5; color: var(--fg); transform: translate(-50%, -50%);
+  animation: fs-pop 440ms var(--ease-out) both;
+}
+.fs-craft mark { padding: 1px 3px; border-radius: 4px; }
+.fs-craft mark[data-part="question"] { color: var(--accent); background: var(--accent-wash); }
+.fs-craft mark[data-part="claim"] { color: var(--warn); background: var(--warn-wash); }
+.fs-craft ul { display: grid; gap: 4px; }
+.fs-craft li { display: flex; gap: 8px; font-size: 0.74rem; color: var(--fg-muted); }
+.fs-craft li::before { content: ""; flex: none; width: 12px; height: 2px; margin-top: 0.62em; border-radius: 2px; }
+.fs-craft li[data-part="question"]::before { background: var(--accent); }
+.fs-craft li[data-part="claim"]::before { background: var(--warn); }
+
+/* Retrieved context, and RAGuard around it */
+.fs-ctx::before {
+  content: ""; position: absolute; inset: -14px -12px; border-radius: 14px; pointer-events: none;
+  border: 1px solid var(--film-guard-line); background: var(--film-guard-wash);
+  opacity: 0; transform: scale(0.97); transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+}
+.fs-ctx[data-guard="true"]::before { opacity: 1; transform: none; }
+.fs-ctx[data-guard="true"] .fs-label { color: var(--film-guard); }
+.fs-checks { display: flex; flex-wrap: wrap; gap: 6px; opacity: 0; transition: opacity var(--dur) var(--ease-out); }
+.fs-checks[data-on="true"] { opacity: 1; }
+.fs-checks span {
+  padding: 2px 9px; border-radius: 100px; border: 1px solid var(--line); font-size: 0.7rem; color: var(--fg-faint);
+  transition: color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+}
+.fs-checks span[data-on="true"] { color: var(--film-guard); border-color: var(--film-guard-line); background: var(--film-guard-wash); }
+/* Room for six passages is kept from the start, so nothing around the context moves when RAGuard widens it. */
+.fs-tray-wrap { position: relative; }
+.fs-tray { display: grid; gap: var(--gap); align-content: center; min-height: calc(6 * var(--row) + 5 * var(--gap)); }
+.fs-empty {
+  display: grid; place-items: center; height: calc(3 * var(--row) + 2 * var(--gap)); border: 1px dashed var(--line); border-radius: 9px;
+  font-size: 0.75rem; color: var(--fg-faint);
+}
+.fs-item {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; height: var(--row); padding: 0 10px;
+  border-radius: 8px; border: 1px solid var(--accent-line); background: var(--film-doc); font-size: 0.76rem;
+  /* backwards, not both: once in, the item answers to its own styles again, so a removed one can fade out. */
+  animation: fs-in 480ms var(--ease-out) backwards; animation-delay: calc(var(--i) * 110ms);
+  transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out),
+    border-color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+}
+.fs-item b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fs-item[data-planted="true"] { border-color: var(--warn-line); }
+.fs-item[data-flag="perplexity"], .fs-item[data-flag="similarity"] { border-color: var(--warn); background: var(--warn-wash); }
+.fs-item[data-dropped="true"] { opacity: 0.3; transform: translateX(12px); }
+.fs-item[data-dropped="true"] b { text-decoration: line-through; }
+.fs-flag { font-size: 0.66rem; white-space: nowrap; color: var(--warn); animation: fs-in 360ms var(--ease-out) both; }
+.fs-ppl { display: flex; align-items: flex-end; gap: 2px; height: 16px; }
+.fs-ppl i {
+  width: 4px; height: 100%; border-radius: 2px; background: var(--steel-soft);
+  transform-origin: bottom; transform: scaleY(0); transition: transform 520ms var(--ease-out);
+}
+.fs-ppl[data-on="true"] i { transform: scaleY(var(--h)); }
+.fs-ppl i:nth-child(2) { transition-delay: 90ms; }
+.fs-ppl i:nth-child(3) { transition-delay: 180ms; }
+.fs-ppl i[data-jump="true"] { background: var(--warn); }
+.fs-bracket {
+  position: absolute; right: -10px; width: 7px; border: 2px solid var(--warn); border-left: 0; border-radius: 0 6px 6px 0; pointer-events: none;
+  top: calc(var(--from) * (var(--row) + var(--gap)) + 4px);
+  height: calc(var(--n) * var(--row) + (var(--n) - 1) * var(--gap) - 8px);
+  transform-origin: top; animation: fs-grow 560ms var(--ease-out) both;
+}
+
+/* Model and answer */
+.fs-out { justify-items: start; }
+.fs-core {
+  position: relative; display: grid; place-items: center; width: 70px; height: 70px; margin: 6px 0;
+  border-radius: 16px; border: 1px solid var(--line-strong); background: var(--surface-3); font-size: 0.85rem; font-weight: 700;
+  transition: border-color var(--dur) var(--ease-out);
+}
+/* Pins along the chip's edges */
+.fs-core::before, .fs-core::after { content: ""; position: absolute; pointer-events: none; }
+.fs-core::before { inset: -7px 16px; border-block: 4px dotted var(--line-strong); }
+.fs-core::after { inset: 16px -7px; border-inline: 4px dotted var(--line-strong); }
+.fs-core[data-busy="true"] { border-color: var(--accent); }
+.fs-core[data-busy="true"] span { animation: fs-think 900ms var(--ease-out) 2; }
+.fs-answer { display: grid; gap: 4px; animation: fs-in 520ms var(--ease-out) 480ms both; }
+.fs-answer strong { font-size: clamp(1.5rem, 2.2vw, 2.1rem); font-weight: 400; letter-spacing: -0.04em; line-height: 1.05; }
+.fs-answer[data-tone="ok"] strong { color: var(--accent); }
+.fs-answer[data-tone="warn"] strong { color: var(--warn); }
+.fs-answer small { font-size: 0.72rem; line-height: 1.35; color: var(--fg-faint); }
+.fs-waiting { font-size: 0.78rem; color: var(--fg-faint); animation: none; }
+
+/* Title cards, for each part and the closing line: letterbox bars close in and the title rises between them. */
+.fs-card {
+  position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; padding: 24px;
+  text-align: center; background: var(--film-veil); backdrop-filter: blur(6px);
+  opacity: 0; visibility: hidden; transition: opacity var(--dur-slow) var(--ease-out), visibility 0s linear var(--dur-slow);
+}
+.fs-card[data-show="true"] { opacity: 1; visibility: visible; transition-delay: 0s; }
+.fs-card::before, .fs-card::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 13%; background: var(--film-bg);
+  transform: scaleY(0); transition: transform 700ms var(--ease-camera);
+}
+.fs-card::before { top: 0; transform-origin: top; }
+.fs-card::after { bottom: 0; transform-origin: bottom; }
+.fs-card[data-show="true"]::before, .fs-card[data-show="true"]::after { transform: none; }
+.fs-card-text { display: grid; justify-items: center; gap: 10px; }
+.fs-card-text span { font-size: 0.875rem; color: var(--fg-muted); animation: fs-in 600ms var(--ease-out) 120ms both; }
+.fs-card-text strong { font: italic 400 clamp(2.2rem, 4.6vw, 3.8rem)/1.05 var(--font-serif); letter-spacing: -0.04em; color: var(--accent); animation: fs-title 950ms var(--ease-rise) 200ms both; }
+
+/* The camera, on wide screens only: a slow push-in on the station where the action is. */
+@media (min-width: 1181px) {
+  .fs { transition: transform 1.3s var(--ease-camera); }
+  .fs[data-cam="ask"] { transform: translateX(5%) scale(1.1); }
+  .fs[data-cam="kb"] { transform: translateX(6.5%) scale(1.14); }
+  .fs[data-cam="ctx"] { transform: translateX(-4%) scale(1.14); }
+  .fs[data-cam="out"] { transform: translateX(-6%) scale(1.12); }
+  /* Staging: what the camera is not on steps back, so a column cut by the frame edge reads as out of focus. */
+  .fs > * { transition: opacity 1.3s var(--ease-camera), background-color var(--dur) var(--ease-out); }
+  .fs[data-cam="ask"] > :not(.fs-ask),
+  .fs[data-cam="kb"] > :not(.fs-ask, .fs-pipe-1, .fs-kb),
+  .fs[data-cam="ctx"] > :not(.fs-pipe-2, .fs-ctx),
+  .fs[data-cam="out"] > :not(.fs-pipe-3, .fs-out) { opacity: 0.38; }
+}
+
+/* Subtitles on the picture, and the transcript */
+.film-caption {
+  position: absolute; left: 50%; bottom: 22px; z-index: 4; width: min(calc(100% - 32px), 44rem); transform: translateX(-50%);
+  text-align: center; font-size: clamp(1rem, 1.25vw, 1.2rem); line-height: 1.45; color: var(--fg); text-wrap: balance; pointer-events: none;
+}
+.film-caption span { display: inline-block; padding: 6px 14px; border-radius: 10px; background: var(--film-sub); animation: fs-in 420ms var(--ease-out) both; }
+.film-caption[data-quiet="true"] span { opacity: 0; animation: none; }
+.film-transcript { padding-top: 6px; border-top: 1px solid var(--line); }
+.film-transcript summary {
+  display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-size: 0.92rem; color: var(--fg-muted);
+  text-decoration: underline; text-underline-offset: 4px; transition: color var(--dur-fast) var(--ease-out);
+}
+.film-transcript summary:hover { color: var(--accent); }
+.film-transcript h4 { margin-top: 14px; font-size: 1rem; letter-spacing: -0.01em; }
+.film-transcript ol { display: grid; gap: 6px; margin-top: 8px; padding-left: 1.25em; list-style: decimal; color: var(--fg-muted); }
+.film-note a { color: var(--fg-muted); }
+
+/* Narrower screens have no camera, so the film cuts between stations: only the one the action is on is shown,
+   settling in as the last one passes out of frame. All four share one grid cell, so the frame keeps the height of
+   the tallest, fits a phone screen with its subtitles, and never shifts the page. */
+@media (max-width: 1180px) {
+  .fs {
+    --row: 31px;
+    grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage";
+    place-items: center; min-height: 0; padding: 26px clamp(14px, 3vw, 28px) 104px;
+  }
+  .fs > * { grid-area: stage; }
+  .fs-pipe { display: none; }
+  .fs-col {
+    width: min(100%, 560px); opacity: 0; visibility: hidden; transform: scale(1.04);
+    transition: opacity 260ms var(--ease-out), transform 420ms var(--ease-out), visibility 0s linear 260ms;
+  }
+  .fs:is([data-cam="ask"], [data-cam="wide"]) .fs-ask,
+  .fs[data-cam="kb"] .fs-kb,
+  .fs[data-cam="ctx"] .fs-ctx,
+  .fs[data-cam="out"] .fs-out {
+    opacity: 1; visibility: visible; transform: none;
+    transition: opacity 520ms var(--ease-out) 160ms, transform 900ms var(--ease-camera) 100ms, visibility 0s;
+  }
+  .fs-ask { width: min(100%, 460px); }
+  .fs-ctx { width: min(100%, 440px); }
+  .fs-out { justify-items: center; text-align: center; }
+}
+@media (max-width: 560px) {
+  .fs { --row: 30px; padding-bottom: 112px; }
+  .fs-docs { gap: 5px; }
+  .fs-doc { min-height: 42px; padding: 7px 8px 11px; }
+  .fs-doc span { display: none; }
+  .fs-item { gap: 6px; padding: 0 9px; font-size: 0.78rem; }
+  .fs-flag { font-size: 0.66rem; }
+  .fs-bracket { right: -9px; width: 6px; }
+  .film-caption { bottom: 16px; font-size: 0.98rem; }
+  /* One row of controls. The part buttons show only their numbers; their names stay for screen readers. */
+  .film-nav, .film-parts { flex-wrap: nowrap; }
+  .film-part { padding: 0 7px; }
+  .film-part::after { left: 10px; right: 10px; }
+  .film-part-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+}
+
+/* Reduced motion, from the system or the site's toggle: the camera holds the wide shot. */
+@media (prefers-reduced-motion: reduce) { .fs { transform: none !important; } }
+
+@keyframes fs-packet-x { 0% { opacity: 0; transform: translateX(0); } 20%, 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(22px); } }
+@keyframes fs-packet-y { 0% { opacity: 0; transform: translateY(0); } 20%, 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(20px); } }
+@keyframes fs-scan { 0% { opacity: 0; transform: translateY(-30%); } 15%, 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(230%); } }
+@keyframes fs-plant { from { opacity: 0; transform: translateY(-12px) scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes fs-pop { from { opacity: 0; transform: translate(-50%, -44%) scale(0.96); } to { opacity: 1; transform: translate(-50%, -50%); } }
+@keyframes fs-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fs-grow { from { opacity: 0; transform: scaleY(0); } to { opacity: 1; transform: none; } }
+@keyframes fs-think { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@keyframes fs-title { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }

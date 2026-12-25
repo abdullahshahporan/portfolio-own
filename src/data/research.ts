@@ -1,5 +1,5 @@
-// Research content. The owner named the methods below; descriptions, citations, methodology and results
-// are pending and must come from the owner before they appear. Nothing here claims an implementation or result.
+// Research content. The owner named the methods below; descriptions, methodology and results are pending and must
+// come from the owner before they appear. Nothing here claims an implementation or result.
 
 export const research = {
   title: 'Secure and trustworthy AI systems.',
@@ -15,6 +15,14 @@ export const research = {
     'How well do current defences keep retrieval trustworthy when the corpus itself has been poisoned or corrupted?',
   // Named by the owner. Citations are added only after the owner confirms the exact papers.
   methods: ['PoisonedRAG', 'CorruptRAG', 'GARAG', 'RAGuard'],
+  // Confirmed by the owner on 26 December 2026: the RAGuard under study is this paper (there is another of that name).
+  citations: {
+    RAGuard: {
+      label: 'Cheng et al., 2025',
+      title: 'Secure Retrieval-Augmented Generation against Poisoning Attacks',
+      href: 'https://arxiv.org/abs/2510.25025',
+    },
+  },
   // From the handoff plan's description of the work; marked pending until the owner confirms it.
   approach: [
     { step: 'Survey', detail: 'Read the published attacks and defences and note their threat models.' },
@@ -22,5 +30,5 @@ export const research = {
     { step: 'Compare', detail: 'Measure robustness and retrieval integrity under each attack.' },
     { step: 'Report', detail: 'Write up what holds, what breaks, and why.' },
   ],
-  pending: ['Exact methodology', 'Citations', 'Datasets', 'Results', 'Publications'],
+  pending: ['Exact methodology', 'Citations for PoisonedRAG, CorruptRAG and GARAG', 'Datasets', 'Results', 'Publications'],
 } as const;

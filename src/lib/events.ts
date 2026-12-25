@@ -1,4 +1,5 @@
-// Window events and session keys shared between Byte (the site robot) and the homepage stories.
+// Window events that Byte sends to the homepage. From another page, Byte sets a session flag under the same key and
+// navigates to the home page; the component reads the flag once on mount.
 
-/** Asks the S++ story to scroll into view and run its trace. Also the sessionStorage key used across pages. */
-export const TRACE_EVENT = 'spp:trace';
+/** Bring the research explainer into view and play it from the start. */
+export const PLAY_FILM = 'sp:play-film';

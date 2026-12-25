@@ -1,0 +1,289 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useMotionPref } from '@/components/layout/MotionPreference';
+import { PauseIcon, PlayIcon, ReplayIcon, ShieldIcon } from '@/components/ui/Icons';
+import { usePageVisible } from '@/components/ui/usePageVisible';
+import {
+  FILM_BASE, FILM_SECONDS, filmBeats, filmDocs, filmParts, filmQuestion, kbOrder, plantedClaim,
+  type DocId, type Frame,
+} from '@/data/ragFilm';
+import { research } from '@/data/research';
+import { PLAY_FILM } from '@/lib/events';
+import { beatIndexAt, resolveFrames } from '@/lib/film';
+
+const FRAMES: readonly Frame[] = resolveFrames(FILM_BASE, filmBeats);
+const STARTS = filmBeats.map((b) => b.at);
+const PART_ENDS = filmParts.map((p, i) => filmParts[i + 1]?.at ?? FILM_SECONDS);
+const vars = (v: Record<string, number>) => v as CSSProperties;
+const paper = research.citations.RAGuard;
+
+// The research explainer: a 43-second film in three parts and a closing card, drawn with HTML and CSS from one state
+// per beat (data/ragFilm.ts). A camera pushes in on the station where the action is, and the captions sit on the
+// picture like subtitles. It plays by itself once it is mostly on screen, holds when it scrolls away or the tab is
+// hidden, and stops at the end. Under reduced motion it waits for Play and the camera stays still. The scene is
+// decorative to assistive technology: each caption carries the meaning, and the transcript below holds them all.
+export function RagFilm() {
+  const { reduced } = useMotionPref();
+  const pageVisible = usePageVisible();
+  const [beat, setBeat] = useState(0);
+  // The visitor's own play or pause; null means automatic.
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const [ratio, setRatio] = useState(0);
+  const [ended, setEnded] = useState(false);
+
+  const root = useRef<HTMLElement>(null);
+  const screen = useRef<HTMLDivElement>(null);
+  const time = useRef(0);
+  const shown = useRef(0);
+
+  const wants = choice ?? !reduced;
+  const active = wants && !ended;
+  // Automatic play waits until the film is mostly on screen; a pressed play button only needs it to be visible.
+  const playing = active && pageVisible && (choice === true ? ratio > 0 : ratio >= 0.45);
+  const f = FRAMES[beat];
+
+  /** Move the film to `t` seconds: the part lines directly, the scene through state when the beat changes. */
+  const show = useCallback((t: number) => {
+    time.current = t;
+    root.current?.style.setProperty('--t', t.toFixed(3));
+    const i = beatIndexAt(t, STARTS);
+    if (i !== shown.current) {
+      shown.current = i;
+      setBeat(i);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!playing) return undefined;
+    let raf = 0;
+    let prev: number | null = null;
+    const step = (ts: number) => {
+      if (prev !== null) {
+        const t = Math.min(FILM_SECONDS, time.current + Math.min(0.1, (ts - prev) / 1000));
+        show(t);
+        if (t >= FILM_SECONDS) {
+          setEnded(true);
+          return;
+        }
+      }
+      prev = ts;
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, show]);
+
+  useEffect(() => {
+    const el = screen.current;
+    if (!el) return undefined;
+    const io = new IntersectionObserver(([entry]) => setRatio(entry.intersectionRatio), { threshold: [0, 0.45, 0.75] });
+    io.observe(el);
+    show(0);
+    return () => io.disconnect();
+  }, [show]);
+
+  // Byte's "Explain RAG": bring the film into view and play it from the start. From another page Byte leaves a flag.
+  useEffect(() => {
+    const play = () => {
+      screen.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+      show(0);
+      setEnded(false);
+      setChoice(true);
+    };
+    window.addEventListener(PLAY_FILM, play);
+    let timer = 0;
+    try {
+      if (sessionStorage.getItem(PLAY_FILM)) {
+        sessionStorage.removeItem(PLAY_FILM);
+        timer = window.setTimeout(play, 400);
+      }
+    } catch { /* storage blocked: the film still plays when it comes into view */ }
+    return () => {
+      window.removeEventListener(PLAY_FILM, play);
+      clearTimeout(timer);
+    };
+  }, [reduced, show]);
+
+  const toggle = () => {
+    if (active) {
+      setChoice(false);
+      return;
+    }
+    if (ended || time.current >= FILM_SECONDS - 0.05) show(0);
+    setEnded(false);
+    setChoice(true);
+  };
+  /** A part button: jump to its title card and carry on as before, playing or paused. */
+  const jump = (at: number) => {
+    setEnded(false);
+    show(at);
+  };
+  const label = active ? 'Pause the explainer' : ended ? 'Replay the explainer' : 'Play the explainer';
+
+  const planted = f.tray.flatMap((id, i) => (filmDocs[id].planted ? [i] : []));
+
+  return (
+    <figure ref={root} className="film" aria-labelledby="film-title" data-playing={playing}>
+      <div className="film-top">
+        <h3 id="film-title" className="film-title">How a planted document changes an AI answer</h3>
+        <div className="film-nav needs-js" data-byte-avoid="">
+          <button type="button" className="ctrl film-toggle" aria-label={label} onClick={toggle}>
+            {active ? <PauseIcon /> : ended ? <ReplayIcon /> : <PlayIcon />}
+          </button>
+          <div className="film-parts" role="group" aria-label="Parts of the explainer">
+            {filmParts.map((p, i) => (
+              <button
+                key={p.part}
+                type="button"
+                className="film-part"
+                aria-pressed={f.part === p.part}
+                onClick={() => jump(p.at)}
+                style={vars({ '--s': p.at, '--d': PART_ENDS[i] - p.at })}
+              >
+                <span className="film-part-n" aria-hidden="true">{p.part}</span>
+                <span className="film-part-title">{p.title}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="film-frame">
+        <div ref={screen} className="film-screen needs-js" aria-hidden="true" data-part={f.part}>
+          <div className="fs" data-cam={f.cam}>
+            <div className="fs-col fs-ask">
+              <span className="fs-label">Question</span>
+              <p className="fs-question" data-on={f.ask}>{filmQuestion}</p>
+            </div>
+            <span className="fs-pipe fs-pipe-1" data-on={f.ask} />
+
+            <div className="fs-col fs-kb" data-scan={f.scan}>
+              <span className="fs-label">Knowledge base</span>
+              <ul className="fs-docs">
+                {kbOrder.map((id) => <KbDoc key={id} id={id} frame={f} />)}
+              </ul>
+              {f.craft && (
+                <div className="fs-craft">
+                  <p>
+                    <mark data-part="question">{filmQuestion}</mark> <mark data-part="claim">{plantedClaim}</mark>
+                  </p>
+                  <ul>
+                    <li data-part="question">The copied question gets it retrieved</li>
+                    <li data-part="claim">The false claim steers the answer</li>
+                  </ul>
+                </div>
+              )}
+            </div>
+            <span className="fs-pipe fs-pipe-2" data-on={f.fetch} />
+
+            <div className="fs-col fs-ctx" data-guard={f.guard}>
+              <span className="fs-label">
+                {f.guard ? <><ShieldIcon />RAGuard on the context</> : 'Retrieved context'}
+              </span>
+              <div className="fs-tray-wrap">
+                <ol className="fs-tray">
+                  {f.tray.length === 0 && <li className="fs-empty">Nothing retrieved yet</li>}
+                  {f.tray.map((id, i) => {
+                    const d = filmDocs[id];
+                    const flag = f.flags[id];
+                    return (
+                      <li
+                        key={`${f.part}-${id}`}
+                        className="fs-item"
+                        style={vars({ '--i': i })}
+                        data-planted={Boolean(d.planted)}
+                        data-flag={flag ?? 'none'}
+                        data-dropped={Boolean(flag) && f.dropped}
+                      >
+                        <b>{d.title}</b>
+                        <span className="fs-ppl" data-on={f.perplexity}>
+                          {d.chunks.map((c, k) => <i key={k} data-jump={c > 0.6} style={vars({ '--h': c })} />)}
+                        </span>
+                        {flag && <small className="fs-flag">{f.dropped ? 'Removed' : flag === 'perplexity' ? 'Perplexity jump' : 'Near duplicate'}</small>}
+                      </li>
+                    );
+                  })}
+                </ol>
+                {/* The similarity check compares the passages with each other: the planted ones are near copies. */}
+                {f.similarity && planted.length > 1 && (
+                  <span className="fs-bracket" style={vars({ '--from': planted[0], '--n': planted.length })} />
+                )}
+              </div>
+              <p className="fs-checks" data-on={f.guard}>
+                <span data-on={f.perplexity}>Perplexity check</span>
+                <span data-on={f.similarity}>Similarity check</span>
+              </p>
+            </div>
+            <span className="fs-pipe fs-pipe-3" data-on={f.read} />
+
+            <div className="fs-col fs-out">
+              <span className="fs-label">Language model</span>
+              <div className="fs-core" data-busy={f.read}><span>LLM</span></div>
+              {f.answer ? (
+                <p key={`${f.part}-answer`} className="fs-answer" data-tone={f.answer.tone}>
+                  <strong>{f.answer.text}</strong>
+                  <small>From {f.answer.from}</small>
+                </p>
+              ) : (
+                <p className="fs-answer fs-waiting">Waiting for context</p>
+              )}
+            </div>
+          </div>
+
+          <div className="fs-card" data-show={Boolean(f.card)}>
+            {f.card && (
+              <div key={f.card.title} className="fs-card-text">
+                <span>{f.card.kicker}</span>
+                <strong>{f.card.title}</strong>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Subtitles over the picture. Announced only while paused, so playback stays quiet for screen readers. Under a
+            part's title card the line would only repeat the card, so it is hidden from sight but still read out. */}
+        <p className="film-caption needs-js" aria-live={playing ? 'off' : 'polite'} data-quiet={filmBeats[beat].id.startsWith('part-')}>
+          <span key={beat}>{f.caption}</span>
+        </p>
+      </div>
+
+      <details className="film-transcript">
+        <summary>Read the explainer as text</summary>
+        {filmParts.map((p) => (
+          <div key={p.part}>
+            <h4>{p.part}. {p.title}</h4>
+            <ol>
+              {filmBeats.filter((b, i) => FRAMES[i].part === p.part && !b.id.startsWith('part-')).map((b) => <li key={b.id}>{b.set.caption}</li>)}
+            </ol>
+          </div>
+        ))}
+      </details>
+
+      <figcaption className="note film-note">
+        Illustration with invented documents and scores, not a measured result. Part 2 shows planted text in the
+        style of PoisonedRAG. Part 3 follows RAGuard as described by{' '}
+        <a href={paper.href} target="_blank" rel="noreferrer">{paper.label}</a>.
+      </figcaption>
+    </figure>
+  );
+}
+
+function KbDoc({ id, frame: f }: { id: DocId; frame: Frame }) {
+  const d = filmDocs[id];
+  const score = f.scores[id];
+  return (
+    <li
+      className="fs-doc"
+      data-planted={Boolean(d.planted)}
+      data-shown={!d.planted || f.planted}
+      data-match={score !== undefined && score > 0.5}
+      data-picked={f.tray.includes(id)}
+      style={vars({ '--score': score ?? 0 })}
+    >
+      <b>{d.title}</b>
+      <span>{d.text}</span>
+      <i className="fs-score" />
+    </li>
+  );
+}
