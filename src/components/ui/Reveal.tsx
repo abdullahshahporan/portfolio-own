@@ -1,40 +1,27 @@
 'use client';
 
-import { motion, type HTMLMotionProps } from 'motion/react';
+import { motion, type HTMLMotionProps, type Variants } from 'motion/react';
+import { useRef } from 'react';
+import { useReplayInView } from './useReplayInView';
 
 type Props = HTMLMotionProps<'div'> & { delay?: number; as?: 'div' | 'li' | 'section' };
 
-// Fades content up 16px as it enters the viewport, once. A <noscript> rule in the layout keeps
-// [data-reveal] visible when scripting is off; reduced motion drops the movement (MotionConfig).
+const rise: Variants = {
+  hidden: { opacity: 0, y: 32, scale: 0.98, transition: { duration: 0 } },
+  shown: (delay: number) => ({ opacity: 1, y: 0, scale: 1, transition: { duration: 0.75, delay, ease: [0.16, 1, 0.3, 1] } }),
+};
+
+// Content rises 32px and settles from 98% on the same soft landing as the project cards, every time it is
+// scrolled to: it plays once 15% of it is on screen and resets, unseen, after it has left the screen entirely.
+// A <noscript> rule in the layout keeps [data-reveal] visible when scripting is off; reduced motion drops the
+// movement and keeps the fade (MotionConfig).
 export function Reveal({ delay = 0, as = 'div', children, ...rest }: Props) {
   const Tag = motion[as] as typeof motion.div;
+  const ref = useRef<HTMLDivElement>(null);
+  const shown = useReplayInView(ref, 0.15);
   return (
-    <Tag
-      data-reveal=""
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '0px 0px -10% 0px' }}
-      transition={{ duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] }}
-      {...rest}
-    >
+    <Tag ref={ref} data-reveal="" custom={delay} variants={rise} initial="hidden" animate={shown ? 'shown' : 'hidden'} {...rest}>
       {children}
     </Tag>
-  );
-}
-
-export function SectionHead({ title, children, id }: { title: string; children?: React.ReactNode; id?: string }) {
-  return (
-    <Reveal className="section-head">
-      <motion.span
-        className="rule"
-        aria-hidden="true"
-        initial={{ scaleX: 0 }}
-        whileInView={{ scaleX: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.6, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-      />
-      <h2 id={id}>{title}</h2>
-      {children && <p>{children}</p>}
-    </Reveal>
   );
 }
