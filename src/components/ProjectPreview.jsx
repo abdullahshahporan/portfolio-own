@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, useEffect, useRef, useState } from 'react';
 import { motion, useInView, useReducedMotion } from 'framer-motion';
 import { FaPause, FaPlay } from 'react-icons/fa';
+import SceneMount from './3d/SceneMount';
+
+const DeviceScene = lazy(() => import('./3d/DeviceScene'));
 
 const sceneAccents = [
   { primary: '#a78bfa', secondary: '#67e8f9', glow: 'rgba(139,92,246,.3)' },
@@ -142,6 +145,8 @@ export default function ProjectPreview({ project, index }) {
   }, [playing]);
 
   const scene = index % 3;
+  const device = !mediaVideo && !project.image ? project.device : null;
+  const flatScene = scene === 0 ? <DashboardScene playing={playing} accent={accent} index={index} /> : scene === 1 ? <MobileScene playing={playing} accent={accent} index={index} /> : <CodeScene playing={playing} accent={accent} index={index} />;
 
   return (
     <div ref={containerRef} className="project-preview relative h-full w-full overflow-hidden" style={{ '--preview-primary': accent.primary, '--preview-secondary': accent.secondary }}>
@@ -154,13 +159,15 @@ export default function ProjectPreview({ project, index }) {
       ) : project.image ? (
         <motion.img src={project.image} alt={`${project.title} preview`} className="absolute inset-0 h-full w-full object-cover"
           animate={playing ? { scale: [1, 1.06], x: ['0%', '-1.5%'] } : { scale: 1.02 }} transition={{ duration: 7, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }} />
-      ) : scene === 0 ? <DashboardScene playing={playing} accent={accent} index={index} /> : scene === 1 ? <MobileScene playing={playing} accent={accent} index={index} /> : <CodeScene playing={playing} accent={accent} index={index} />}
+      ) : device ? (
+        <SceneMount scene={DeviceScene} className="absolute inset-0 z-[1]" project={project} device={device} accent={accent} playing={enabled} fallback={flatScene} />
+      ) : flatScene}
 
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/25" />
+      <div className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-black/50 via-transparent to-black/25" />
       <div className="absolute inset-x-4 top-4 z-10 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 rounded-full border border-white/10 bg-black/35 px-3 py-1.5 backdrop-blur-xl">
           <span className="relative flex h-1.5 w-1.5"><span className={`absolute inline-flex h-full w-full rounded-full bg-rose-400 ${playing ? 'animate-ping' : ''}`} /><span className="relative h-1.5 w-1.5 rounded-full bg-rose-400" /></span>
-          <span className="font-mono text-[8px] font-bold uppercase tracking-[.16em] text-zinc-300">{mediaVideo ? 'Video demo' : 'Live preview'}</span>
+          <span className="font-mono text-[8px] font-bold uppercase tracking-[.16em] text-zinc-300">{mediaVideo ? 'Video demo' : device ? `3D ${device === 'phone' ? 'mobile' : 'web'} preview` : 'Live preview'}</span>
         </div>
         <button type="button" onClick={(event) => { event.stopPropagation(); setEnabled((value) => !value); }} aria-label={enabled ? `Pause ${project.title} preview` : `Play ${project.title} preview`} aria-pressed={enabled}
           className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/40 text-[10px] text-white backdrop-blur-xl transition-all hover:scale-105 hover:border-white/30">

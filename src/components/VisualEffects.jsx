@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 
-export function TiltCard({ children, className = '', intensity = 10, ...props }) {
+export function TiltCard({ children, className = '', intensity = 10, style, ...props }) {
   const ref = useRef(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -35,7 +35,7 @@ export function TiltCard({ children, className = '', intensity = 10, ...props })
       onPointerMove={handleMove}
       onPointerLeave={reset}
       onPointerCancel={reset}
-      style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
+      style={{ ...style, rotateX, rotateY, transformStyle: 'preserve-3d' }}
       className={`tilt-card ${className}`}
       {...props}
     >

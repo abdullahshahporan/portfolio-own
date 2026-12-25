@@ -85,7 +85,8 @@ const defaultData = {
       tags: ["Flutter", "Dart", "Firebase", "Mobile App"],
       github: "https://github.com/abdullahshahporan/KUET-CSE-Automation-Mobile--App",
       live: "",
-      featured: true
+      featured: true,
+      device: "phone"
     },
     {
       id: 2,
@@ -95,7 +96,8 @@ const defaultData = {
       tags: ["Web", "Full-Stack", "React", "Node.js"],
       github: "https://github.com/abdullahshahporan/KUET-CSE-Automation-Web-Portal",
       live: "",
-      featured: true
+      featured: true,
+      device: "laptop"
     },
     {
       id: 3,
@@ -105,7 +107,8 @@ const defaultData = {
       tags: ["JavaScript", "React", "AI", "Vercel"],
       github: "https://github.com/abdullahshahporan/AI-Based-Income-Expense",
       live: "https://expense-tracker-taupe-beta-86.vercel.app",
-      featured: true
+      featured: true,
+      device: "laptop"
     },
     {
       id: 4,
@@ -115,7 +118,8 @@ const defaultData = {
       tags: ["Flutter", "Dart", "Healthcare", "Mobile"],
       github: "https://github.com/abdullahshahporan/MediHive",
       live: "",
-      featured: true
+      featured: true,
+      device: "phone"
     },
     {
       id: 5,
@@ -184,11 +188,12 @@ const defaultData = {
       degree: "B.Sc. in Computer Science & Engineering",
       institution: "Khulna University of Engineering & Technology (KUET)",
       duration: "2022 - Present",
-      description: "Studying core CS fundamentals including Data Structures, Algorithms, OOP, Database Systems, Software Engineering, Machine Learning, and more.",
+      current: true,
+      description: "Building a deep foundation in computer science while shipping real products alongside coursework.",
       achievements: [
-        "Active participation in hackathons and coding competitions",
-        "BCF 2026 Hackathon Participant",
-        "Open source contributions"
+        "Studying core CS fundamentals including Data Structures, Algorithms, OOP, Database Systems, Software Engineering, and Machine Learning.",
+        "Active participation in hackathons and coding competitions (BCF 2026 Hackathon Participant).",
+        "Open source contributions and campus tech initiatives."
       ]
     }
   ],
@@ -198,12 +203,38 @@ const defaultData = {
       role: "Full-Stack Developer",
       company: "Freelance & Academic Projects",
       duration: "2023 - Present",
-      description: "Developing full-stack web and mobile applications using modern technologies. Working on projects ranging from healthcare apps to automation systems.",
+      current: true,
+      description: "Shipping end-to-end products across web and mobile—from interface to infrastructure.",
       responsibilities: [
-        "Building responsive web applications with React & Next.js",
-        "Developing cross-platform mobile apps with Flutter",
-        "Implementing RESTful APIs with Node.js and Spring Boot",
-        "Database design and management with MongoDB & MySQL"
+        "Developing full-stack web and mobile applications ranging from healthcare apps to university automation systems.",
+        "Building responsive web applications with React & Next.js and cross-platform mobile apps with Flutter.",
+        "Implementing RESTful APIs with Node.js and Spring Boot, backed by MongoDB & MySQL."
+      ]
+    },
+    {
+      id: 2,
+      role: "Media Manager",
+      company: "IEEE CS KUET Student Branch (IEEE Computer Society)",
+      duration: "Present",
+      current: true,
+      description: "Shaping how the IEEE Computer Society KUET Student Branch looks, sounds, and shows up for students.",
+      responsibilities: [
+        "Leading digital media strategy, visual branding, and creative communications for the IEEE Computer Society KUET Student Branch.",
+        "Designing promotional assets and managing outreach for technical workshops, seminars, hackathons, and flagship CSE events.",
+        "Collaborating with executive committee members to grow student engagement and community presence."
+      ]
+    },
+    {
+      id: 3,
+      role: "Media Manager",
+      company: "KUET Cyber Security Club",
+      duration: "Present",
+      current: true,
+      description: "Making cybersecurity visible, approachable, and exciting across campus.",
+      responsibilities: [
+        "Managing official media channels, visual identity, and digital outreach for the KUET Cyber Security Club.",
+        "Creating engaging visual content for cybersecurity awareness campaigns, CTF (Capture The Flag) competitions, and technical bootcamps.",
+        "Driving community growth and event publicity across campus and social platforms."
       ]
     }
   ],

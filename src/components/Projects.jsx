@@ -1,82 +1,215 @@
-import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useInView } from 'framer-motion';
-import { FaExternalLinkAlt, FaGithub } from 'react-icons/fa';
-import { HiArrowNarrowRight } from 'react-icons/hi';
+import { lazy, useRef, useState } from 'react';
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { usePortfolioData } from '../context/DataContext';
-import { SectionHeading, TiltCard } from './VisualEffects';
-import ProjectPreview from './ProjectPreview';
+import { caseStudyFor } from '../data/caseStudies';
+import useTilt from '../hooks/useTilt';
+import SceneTitle from './SceneTitle';
+import RoundLink from './RoundLink';
+import SceneMount from './3d/SceneMount';
+
+const WorkStack = lazy(() => import('./3d/WorkStack'));
+const flatFigure = (
+  <img className="hero-fallback" src="/projects/kuet-portal-landing.webp" width="1920" height="945" loading="lazy"
+    alt="Public landing page of the KUET CSE Automation web portal" />
+);
+
+const pad = (n) => String(n).padStart(2, '0');
+const ease = [0.22, 1, 0.36, 1];
+const SPP_KEYWORDS = /\b(purno|dosomik|chinho|kisu_na|shuru|shesh|jodi|nahole|ghurao|barbar|bondho|chaliyejao|ferot|banaw|dekhao|neo|jog|biyog|gun|vag|root|shotto|mittha)\b/;
+
+const copyList = { hidden: {}, shown: { transition: { staggerChildren: 0.08 } } };
+const copyItem = { hidden: { opacity: 0, y: 28 }, shown: { opacity: 1, y: 0, transition: { duration: 0.65, ease } } };
+
+function CodePlate({ code }) {
+  return (
+    <div className="plate">
+      <pre className="plate-code"><code>
+        {code.split(SPP_KEYWORDS).map((part, i) => (i % 2 ? <span key={i} className="kw">{part}</span> : part))}
+      </code></pre>
+    </div>
+  );
+}
+
+function SpecPlate({ rows }) {
+  return (
+    <div className="plate">
+      <dl className="plate-spec">
+        {rows.map(([term, detail]) => <div key={term}><dt>{term}</dt><dd>{detail}</dd></div>)}
+      </dl>
+    </div>
+  );
+}
+
+function Screenshot({ media, imageY }) {
+  const [playing, setPlaying] = useState(false);
+  return (
+    <>
+      <motion.div className="media-layer" style={imageY ? { y: imageY } : undefined}>
+        <img src={playing ? media.motion : media.src} width={media.width} height={media.height} alt={media.alt} loading="lazy" decoding="async" />
+      </motion.div>
+      {media.motion && (
+        <button type="button" className="btn btn-secondary btn-small media-toggle" aria-pressed={playing} onClick={() => setPlaying((value) => !value)}>
+          {playing ? 'Show still' : 'Play walkthrough'}
+        </button>
+      )}
+    </>
+  );
+}
+
+function Chapter({ project, study, index, total }) {
+  const ref = useRef(null);
+  const reduce = useReducedMotion();
+  const flipped = index % 2 === 1;
+  const { rotateX: tiltX, rotateY: tiltY, handlers } = useTilt(5);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
+
+  // The card swings in from an angle as it scrolls up, settles flat, then tips back as it leaves.
+  const swingX = useTransform(scrollYProgress, [0, 0.4, 0.72, 1], [28, 0, 0, -12]);
+  const swingY = useTransform(scrollYProgress, [0, 0.4], [flipped ? 20 : -20, 0]);
+  const rotateX = useTransform([swingX, tiltX], ([a, b]) => a + b);
+  const rotateY = useTransform([swingY, tiltY], ([a, b]) => a + b);
+  const y = useTransform(scrollYProgress, [0, 0.4], [90, 0]);
+  const scale = useTransform(scrollYProgress, [0, 0.4, 0.72, 1], [0.86, 1, 1, 0.94]);
+  const opacity = useTransform(scrollYProgress, [0, 0.28], [0.2, 1]);
+  const imageY = useTransform(scrollYProgress, [0, 1], ['-4%', '4%']);
+  const indexZ = useTransform(scrollYProgress, [0, 0.4], [0, 70]);
+
+  // An image the owner adds in /admin replaces the typographic stand-in.
+  const media = study.media || (project.image ? { src: project.image, alt: `Screenshot of ${project.title}`, caption: project.title } : null);
+  const caption = media ? media.caption : study.plate.caption;
+  const titleId = `chapter-${project.id}`;
+
+  return (
+    <article ref={ref} className={`chapter ${flipped ? 'is-flipped' : ''}`} aria-labelledby={titleId}>
+      <div className="container-x chapter-grid">
+        <motion.div className="chapter-copy" variants={copyList} initial={reduce ? false : 'hidden'} whileInView="shown" viewport={{ once: true, margin: '-80px' }}>
+          <motion.p variants={copyItem} className="chapter-count figure-text">{pad(index + 1)} of {pad(total)}</motion.p>
+          <motion.h3 variants={copyItem} id={titleId} className="chapter-title">{study.title || project.title}</motion.h3>
+          <motion.p variants={copyItem} className="chapter-summary">{study.summary || project.description}</motion.p>
+          {study.points && (
+            <motion.ul variants={copyList} className="chapter-points">
+              {study.points.map((point) => <motion.li variants={copyItem} key={point}>{point}</motion.li>)}
+            </motion.ul>
+          )}
+          <motion.dl variants={copyItem} className="spec">
+            <div><dt>Year</dt><dd className="figure-text">{study.year}</dd></div>
+            <div><dt>Built with</dt><dd><ul className="chip-row">{study.stack.map((item) => <li key={item} className="chip">{item}</li>)}</ul></dd></div>
+          </motion.dl>
+          <motion.div variants={copyItem} className="chapter-links">
+            {project.github && <a className="btn btn-secondary btn-small" href={project.github} target="_blank" rel="noreferrer">Source code</a>}
+            {project.live && <a className="btn btn-primary btn-small" href={project.live} target="_blank" rel="noreferrer">Live site</a>}
+          </motion.div>
+        </motion.div>
+
+        <figure className="fig chapter-fig">
+          <div className="stage3d">
+            <motion.div className="card3d" {...handlers}
+              style={reduce ? undefined : { rotateX, rotateY, y, scale, opacity, transformPerspective: 1400 }}>
+              <div className={`fig-frame ${media ? 'is-media' : 'is-plate'}`}>
+                {media && <Screenshot media={media} imageY={reduce ? null : imageY} />}
+                {!media && study.plate.kind === 'code' && <CodePlate code={study.plate.code} />}
+                {!media && study.plate.kind === 'spec' && <SpecPlate rows={study.plate.rows} />}
+                <span className="card3d-glare" aria-hidden="true" />
+              </div>
+              <motion.span className="card3d-index figure-text" aria-hidden="true" style={reduce ? undefined : { z: indexZ }}>{pad(index + 1)}</motion.span>
+            </motion.div>
+            <div className="card3d-shadow" aria-hidden="true" />
+          </div>
+          <figcaption><span className="fig-no">Fig. {index + 2}</span><span>{caption}</span></figcaption>
+        </figure>
+      </div>
+    </article>
+  );
+}
+
+function ProjectCard({ project, study, index }) {
+  const reduce = useReducedMotion();
+  const { rotateX, rotateY, handlers } = useTilt(10);
+  const title = study?.title || project.title;
+
+  return (
+    <motion.li
+      className="pcard-wrap"
+      initial={reduce ? false : { opacity: 0, y: 70, rotateX: 32, scale: 0.94 }}
+      whileInView={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
+      viewport={{ once: true, margin: '-60px' }}
+      transition={{ duration: 0.75, delay: (index % 3) * 0.09, ease }}
+      style={{ transformPerspective: 1200 }}
+    >
+      <motion.article className="pcard" {...handlers} style={reduce ? undefined : { rotateX, rotateY, transformPerspective: 1000 }}>
+        <span className="pcard-glow" aria-hidden="true" />
+        <div className="pcard-top">
+          <span className="figure-text">{study?.year || ''}</span>
+          <span className="figure-text pcard-no" aria-hidden="true">{pad(index + 1)}</span>
+        </div>
+        <h4 className="pcard-title">{title}</h4>
+        <p className="pcard-desc">{study?.summary || project.description}</p>
+        <ul className="chip-row pcard-stack">
+          {(study?.stack || project.tags || []).map((item) => <li key={item} className="chip">{item}</li>)}
+        </ul>
+        <div className="pcard-links">
+          {project.github && <a className="text-link" href={project.github} target="_blank" rel="noreferrer">Source code<span className="sr-only-x"> of {title}</span></a>}
+          {project.live && <a className="text-link" href={project.live} target="_blank" rel="noreferrer">Live site<span className="sr-only-x"> of {title}</span></a>}
+        </div>
+      </motion.article>
+    </motion.li>
+  );
+}
+
+function ProjectGrid({ projects }) {
+  const rows = projects
+    .map((project) => ({ project, study: caseStudyFor(project) }))
+    .sort((a, b) => (b.study?.year || '0').localeCompare(a.study?.year || '0'));
+
+  return (
+    <div className="project-index">
+      <div className="container-x">
+        <SceneTitle as="h3" className="scene-title-sm" text="All projects." />
+        <p>Every repository on this page, newest first.</p>
+        <ul className="pcard-grid">
+          {rows.map(({ project, study }, index) => <ProjectCard key={project.id} project={project} study={study} index={index} />)}
+        </ul>
+      </div>
+    </div>
+  );
+}
 
 export default function Projects() {
   const { data } = usePortfolioData();
-  const [filter, setFilter] = useState('all');
-  const [expanded, setExpanded] = useState(false);
-  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches);
-  const ref = useRef(null);
-  const visible = useInView(ref, { once: true, margin: '-80px' });
-  const tags = ['all', ...new Set(data.projects.flatMap((project) => project.tags))].slice(0, 7);
-  const filtered = filter === 'all' ? data.projects : data.projects.filter((project) => project.tags.includes(filter));
-  const visibleLimit = isMobile ? 4 : 6;
-  const projects = expanded ? filtered : filtered.slice(0, visibleLimit);
-
-  useEffect(() => {
-    const mobileQuery = window.matchMedia('(max-width: 639px)');
-    const syncViewport = (event) => setIsMobile(event.matches);
-    mobileQuery.addEventListener('change', syncViewport);
-    return () => mobileQuery.removeEventListener('change', syncViewport);
-  }, []);
+  const reel = data.projects
+    .map((project) => ({ project, study: caseStudyFor(project) }))
+    .filter(({ study }) => study?.reel)
+    .sort((a, b) => a.study.reel - b.study.reel);
 
   return (
-    <section id="projects" ref={ref} className="section-shell soft-divider">
-      <div className="section-container">
-        <div className="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-end">
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={visible ? { opacity: 1, y: 0 } : {}} transition={{ duration: .7 }}>
-            <SectionHeading eyebrow="Selected work / 03" title="Built for the" accent="real world." description="A selection of systems, products, and experiments shaped by real problems—not placeholder briefs." align="left" />
-          </motion.div>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={visible ? { opacity: 1, y: 0 } : {}} transition={{ delay: .2 }} className="mobile-scroll flex w-full max-w-xl flex-nowrap gap-2 overflow-x-auto pb-2 lg:mb-12 lg:w-auto lg:flex-wrap lg:justify-end lg:overflow-visible lg:pb-0">
-            {tags.map((tag) => (
-              <button key={tag} onClick={() => { setFilter(tag); setExpanded(false); }}
-                className={`shrink-0 rounded-full border px-4 py-2.5 text-xs font-bold transition-all ${filter === tag ? 'border-white bg-white text-zinc-950' : 'border-white/[.08] bg-white/[.03] text-zinc-500 hover:border-white/20 hover:text-white'}`}>
-                {tag === 'all' ? 'All work' : tag}
-              </button>
-            ))}
-          </motion.div>
-        </div>
-
-        <div className="mt-7 grid gap-4 sm:mt-10 sm:gap-5 md:grid-cols-2 lg:mt-0">
-          <AnimatePresence mode="popLayout">
-            {projects.map((project, index) => (
-              <motion.article key={project.id} layout initial={{ opacity: 0, y: 28, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: .96 }} transition={{ duration: .55, delay: index * .055 }}
-                className={index === 0 || index === 3 ? 'md:col-span-2' : ''}>
-                <TiltCard className={`glass-panel group overflow-hidden rounded-[1.5rem] sm:rounded-[2rem] ${index === 0 || index === 3 ? 'lg:grid lg:grid-cols-[1.1fr_.9fr]' : ''}`} intensity={4}>
-                  <div className={`relative overflow-hidden ${index === 0 || index === 3 ? 'h-[245px] sm:h-[380px] lg:h-auto lg:min-h-[430px]' : 'h-[235px] sm:h-[320px]'}`}>
-                    <ProjectPreview project={project} index={Math.max(0, data.projects.findIndex((item) => item.id === project.id))} />
-                    {project.featured && <span className="absolute bottom-4 left-4 z-20 rounded-full border border-white/15 bg-black/45 px-3 py-1.5 text-[9px] font-bold uppercase tracking-[.16em] text-white backdrop-blur-lg">Featured</span>}
-                  </div>
-
-                  <div className={`flex flex-col p-5 sm:p-8 ${index === 0 || index === 3 ? 'justify-center lg:p-10' : ''}`} data-depth="1">
-                    <div className="flex flex-wrap gap-2">
-                      {project.tags.slice(0, 4).map((tag) => <span key={tag} className="font-mono text-[9px] font-bold uppercase tracking-[.15em] text-zinc-500">{tag}</span>)}
-                    </div>
-                    <h3 className={`mt-4 font-display font-semibold leading-tight tracking-[-.03em] text-white sm:mt-5 ${index === 0 || index === 3 ? 'text-[1.65rem] sm:text-4xl' : 'text-[1.4rem] sm:text-2xl'}`}>{project.title}</h3>
-                    <p className="mt-3 text-[13px] leading-6 text-zinc-500 sm:mt-4 sm:text-sm sm:leading-7">{project.description}</p>
-                    <div className="mt-7 flex flex-wrap items-center gap-3">
-                      {project.github && <a href={project.github} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[.04] px-4 py-2 text-xs font-bold text-zinc-300 transition-colors hover:bg-white hover:text-zinc-950"><FaGithub /> Source</a>}
-                      {project.live && <a href={project.live} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full bg-primary-500/15 px-4 py-2 text-xs font-bold text-primary-200 transition-colors hover:bg-primary-500 hover:text-white"><FaExternalLinkAlt className="text-[10px]" /> Live product</a>}
-                      <HiArrowNarrowRight className="ml-auto hidden text-xl text-zinc-700 transition-all group-hover:translate-x-2 group-hover:text-cyan-300 sm:block" />
-                    </div>
-                  </div>
-                </TiltCard>
-              </motion.article>
-            ))}
-          </AnimatePresence>
-        </div>
-
-        {filtered.length > visibleLimit && (
-          <div className="mt-10 text-center">
-            <button onClick={() => setExpanded((value) => !value)} className="secondary-button">{expanded ? 'Show fewer projects' : `Explore all ${filtered.length} projects`}</button>
+    <section id="projects" className="work" data-formation="2" aria-labelledby="work-title">
+      <div className="scene scene-intro">
+        <div className="container-x hero-grid">
+          <div className="scene-copy">
+            <SceneTitle id="work-title" text="From repo to running system." />
+            <p className="scene-lede">{['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][reel.length] || reel.length} systems, documented from their repositories: what they do and how they are built.</p>
+            {data.social.github && (
+              <div className="hero-actions">
+                <RoundLink href={data.social.github} external label="Source" ring="read the source code / read the source code / " />
+              </div>
+            )}
           </div>
-        )}
+          <figure className="fig hero-fig">
+            <div className="hero-stage">
+              <SceneMount scene={WorkStack} fallback={flatFigure} />
+            </div>
+            <figcaption>
+              <span className="fig-no">Fig. 1</span>
+              <span>Real screens from the KUET CSE Automation portal, the S++ compiler and the mobile app.</span>
+            </figcaption>
+          </figure>
+        </div>
+        <p className="scene-tag" aria-hidden="true"><span className="scene-tag-ring" />Selected work</p>
       </div>
+      {reel.map(({ project, study }, index) => (
+        <Chapter key={project.id} project={project} study={study} index={index} total={reel.length} />
+      ))}
+      <ProjectGrid projects={data.projects} />
     </section>
   );
 }

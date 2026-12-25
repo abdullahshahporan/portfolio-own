@@ -3,6 +3,46 @@ import defaultData from '../data/portfolioData';
 
 const DataContext = createContext();
 
+// Stored (MongoDB) content wins, but default entries that don't exist in the store yet
+// are appended, and newly introduced fields (e.g. `current`, `device`) are back-filled.
+// This lets new defaults reach production without clobbering anything edited in /admin.
+const normalize = (value = '') => String(value).trim().toLowerCase();
+
+function mergeCollection(stored, defaults, keyOf) {
+  if (!Array.isArray(stored)) return defaults;
+  const defaultsByKey = new Map(defaults.map((item) => [keyOf(item), item]));
+  const seen = new Set();
+  const merged = stored.map((item) => {
+    const key = keyOf(item);
+    seen.add(key);
+    const fallback = defaultsByKey.get(key);
+    return fallback ? { ...fallback, ...item } : item;
+  });
+  const maxId = merged.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0);
+  const missing = defaults
+    .filter((item) => !seen.has(keyOf(item)))
+    .map((item, index) => ({ ...item, id: maxId + index + 1 }));
+  return [...merged, ...missing];
+}
+
+function backfillFields(stored, defaults, keyOf, fields) {
+  if (!Array.isArray(stored)) return defaults;
+  const defaultsByKey = new Map(defaults.map((item) => [keyOf(item), item]));
+  return stored.map((item) => {
+    const fallback = defaultsByKey.get(keyOf(item));
+    if (!fallback) return item;
+    const patch = {};
+    fields.forEach((field) => {
+      if (item[field] === undefined && fallback[field] !== undefined) patch[field] = fallback[field];
+    });
+    return { ...item, ...patch };
+  });
+}
+
+const experienceKey = (item) => `${normalize(item.role)}|${normalize(item.company)}`;
+const educationKey = (item) => `${normalize(item.degree)}|${normalize(item.institution)}`;
+const projectKey = (item) => normalize(item.github || item.title);
+
 export function DataProvider({ children }) {
   const [data, setData] = useState(defaultData);
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
@@ -42,6 +82,9 @@ export function DataProvider({ children }) {
               ...storedPersonal,
               avatar: isLegacyAvatar ? defaultData.personal.avatar : storedPersonal.avatar,
             },
+            experience: mergeCollection(json.data.experience, defaultData.experience, experienceKey),
+            education: backfillFields(json.data.education, defaultData.education, educationKey, ['current']),
+            projects: backfillFields(json.data.projects, defaultData.projects, projectKey, ['device']),
           });
         }
       } catch (err) {
