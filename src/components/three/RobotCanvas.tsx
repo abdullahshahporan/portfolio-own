@@ -18,7 +18,7 @@ export type RobotCanvasProps = {
   onReady: () => void;
 };
 
-const SHELL = new THREE.Color('#cfd6de'); // brushed alloy, lighter than --steel-soft so the head reads at 88 px
+const SHELL = new THREE.Color('#d8d4ce'); // warm brushed alloy, lighter than --steel-soft so the head reads at 88 px
 
 function Byte({ reduced, look, mood }: Pick<RobotCanvasProps, 'reduced' | 'look' | 'mood'>) {
   const root = useRef<THREE.Group>(null);

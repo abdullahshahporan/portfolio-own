@@ -2,54 +2,96 @@
 
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from 'react';
 import { useMotionPref } from '@/components/layout/MotionPreference';
 import { CanvasBoundary, useIdleEnv, type SceneEnv } from '@/components/three/gate';
 import type { RobotMood } from '@/components/three/RobotCanvas';
 import { CloseIcon } from '@/components/ui/Icons';
-import { TRACE_EVENT } from '@/lib/events';
-import { RAG_LINE, SHORTCUT_LABEL, shortcutsFor, type ShortcutId } from './guide';
-import { DANCE, GENERAL, nextJoke, pageLine } from './jokes';
-import { setRobotShown, useRobotShown } from './robotStore';
+import { sections } from '@/data/site';
+import { PLAY_FILM } from '@/lib/events';
+import { COMPILER_PAGE, RAG_LINE, SHORTCUT_LABEL, shortcutsFor, type ShortcutId } from './guide';
+import { DANCE, GENERAL, QUIPS, TEASERS, nextJoke, nextOf, pageLine } from './jokes';
+import { burst } from './show';
 
-// Byte, the site guide. It waits for the visitor's first scroll (or appears at once on a page too short to
-// scroll), then rests as a 56 px button. Opening it shows the character, a line for the page and two shortcuts;
-// jokes are a secondary action. It steps aside while a form is on screen, and the mobile menu sits above it.
+// Byte, the site guide: a robot button in the bottom-right corner (72 px, 64 px on phones), always on screen. It
+// floats and blinks, and now and then a bubble asks for a tap. A tap puts on a short show (confetti out of the button,
+// a shout, a dance) and opens the panel: the character, a line for the section on screen and a few shortcuts; jokes
+// are a secondary action. Poking the character in the panel dances again. The mobile menu sits above Byte.
 // The 3D character loads only when the panel is opened; until then, and without WebGL, an SVG stands in.
+// Under reduced motion it keeps still: no float, confetti, shout or dance.
 
 const RobotCanvas = dynamic(() => import('@/components/three/RobotCanvas'), { ssr: false });
 
-const WAKE_AT = 80;
-let woke = false;
-const subscribeWake = (cb: () => void) => {
-  const onScroll = () => {
-    if (!woke && window.scrollY > WAKE_AT) { woke = true; cb(); }
-  };
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', cb);
-  return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', cb); };
+const PIECES = burst();
+const FIRST_TEASE = 6000; // ms after Byte arrives
+const TEASE_FOR = 5200; // the bubble fades itself out at the end of this
+const BUSY_RETRY = 3000;
+const TYPING = 'input, textarea, select, [contenteditable="true"]';
+const teaseGap = () => 18000 + Math.random() * 14000;
+
+/**
+ * Whether the bubble would cover a control marked data-byte-avoid (the story's and the film's playback bars). The
+ * bubble sits above Byte, or beside it on phones (globals.css, .buddy-tease); this is that spot with some margin.
+ */
+function bubbleWouldCover(toggle: HTMLElement | null) {
+  if (!toggle) return false;
+  const t = toggle.getBoundingClientRect();
+  const beside = window.matchMedia('(max-width: 670px)').matches;
+  const zone = beside
+    ? { left: 0, right: t.left, top: t.top - 24, bottom: t.bottom + 24 }
+    : { left: t.right - 290, right: t.right, top: t.top - 110, bottom: t.top };
+  return [...document.querySelectorAll('[data-byte-avoid]')].some((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.left < zone.right && zone.left < r.right && r.top < zone.bottom && zone.top < r.bottom;
+  });
+}
+
+/** The section under the middle of the window (the header's scroll spy uses the same line), for Byte's opening line. */
+const sectionInView = () => {
+  const y = window.innerHeight * 0.45;
+  return sections.find(({ id }) => {
+    const r = document.getElementById(id)?.getBoundingClientRect();
+    return r ? r.top <= y && r.bottom > y : false;
+  })?.id ?? null;
 };
-const awakeNow = () =>
-  woke || window.scrollY > WAKE_AT || document.documentElement.scrollHeight <= window.innerHeight + WAKE_AT;
+
+const subscribeNever = () => () => {};
 
 export function RobotBuddy() {
   const pathname = usePathname();
   const env = useIdleEnv(1200);
-  // Keyed by page, so the panel closes on navigation and the form check starts over.
-  return useRobotShown() ? <Buddy key={pathname} pathname={pathname} env={env} /> : null;
+  // Always on screen, but only after hydration (the server renders nothing). Keyed by page, so the panel closes
+  // on navigation and the form check starts over.
+  const client = useSyncExternalStore(subscribeNever, () => true, () => false);
+  return client ? <Buddy key={pathname} pathname={pathname} env={env} /> : null;
 }
 
 function RobotPoster() {
+  // Two of these can be on the page at once (the button and the panel), so the shading gets its own id.
+  const shade = `bp${useId().replace(/[^\w-]/g, '')}`;
   return (
     <svg viewBox="0 0 100 100" className="buddy-poster" aria-hidden="true" focusable="false">
-      <path d="M50 10v10" className="bp-line" />
-      <circle cx="50" cy="9" r="4" className="bp-glow" />
-      <rect x="22" y="20" width="56" height="42" rx="12" className="bp-shell" />
-      <rect x="29" y="28" width="42" height="26" rx="7" className="bp-visor" />
-      <rect x="38" y="35" width="7" height="11" rx="3" className="bp-glow" />
-      <rect x="55" y="35" width="7" height="11" rx="3" className="bp-glow" />
-      <rect x="33" y="66" width="34" height="22" rx="8" className="bp-shell" />
-      <circle cx="50" cy="76" r="4" className="bp-glow" />
+      <defs>
+        <linearGradient id={shade} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" className="bp-hi" />
+          <stop offset="1" className="bp-lo" />
+        </linearGradient>
+      </defs>
+      <path d="M50 19V11" className="bp-line" />
+      <circle cx="50" cy="8" r="4.5" className="bp-glow bp-tip" />
+      <rect x="13" y="31" width="9" height="17" rx="4" className="bp-ear" />
+      <rect x="78" y="31" width="9" height="17" rx="4" className="bp-ear" />
+      <rect x="20" y="18" width="60" height="44" rx="14" fill={`url(#${shade})`} />
+      <rect x="27" y="26" width="46" height="28" rx="9" className="bp-visor" />
+      <g className="bp-eyes">
+        <rect x="36" y="32" width="8" height="12" rx="4" className="bp-glow" />
+        <rect x="56" y="32" width="8" height="12" rx="4" className="bp-glow" />
+      </g>
+      <path d="M44 48q6 4 12 0" className="bp-smile" />
+      <path d="M33 73q-8 2-11 10" className="bp-arm" />
+      <path d="M67 73q8 2 11 10" className="bp-arm bp-arm-r" />
+      <rect x="33" y="64" width="34" height="24" rx="9" fill={`url(#${shade})`} />
+      <circle cx="50" cy="76" r="4" className="bp-glow bp-heart" />
     </svg>
   );
 }
@@ -58,29 +100,17 @@ function Buddy({ pathname, env }: { pathname: string; env: SceneEnv | null }) {
   const router = useRouter();
   const { reduced } = useMotionPref();
   const panelId = useId();
-  const awake = useSyncExternalStore(subscribeWake, awakeNow, () => false);
   const toggle = useRef<HTMLButtonElement>(null);
   const look = useRef<[number, number]>([0, 0]);
   const mood = useRef<RobotMood>({ sleeping: false, waveUntil: 0, danceUntil: 0, talkUntil: 0 });
   const jokes = useRef({ last: -1, clicks: 0, at: 0 });
+  const teasing = useRef({ last: -1, count: 0 });
   const [open, setOpen] = useState(false);
   const [line, setLine] = useState('');
-  const [formInView, setFormInView] = useState(false);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-
-  // Step aside while any form on the page is on screen.
-  useEffect(() => {
-    const forms = document.querySelectorAll('main form');
-    if (!forms.length) return undefined;
-    const seen = new Set<Element>();
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
-      setFormInView(seen.size > 0);
-    });
-    forms.forEach((f) => io.observe(f));
-    return () => io.disconnect();
-  }, []);
+  const [tease, setTease] = useState<{ n: number; text: string } | null>(null);
+  const [show, setShow] = useState({ n: 0, quip: -1, burst: 0 });
 
   // Escape closes the panel and returns focus to the button.
   useEffect(() => {
@@ -94,32 +124,74 @@ function Buddy({ pathname, env }: { pathname: string; env: SceneEnv | null }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
+  // Now and then, while the panel is closed, a bubble asks for a tap: the first a few seconds after Byte arrives,
+  // then every 18 to 32 s. It waits while the tab is hidden, a field has focus (the contact form) or its spot would
+  // cover a playback bar (on small phones the story's sits level with Byte until the visitor scrolls on).
+  useEffect(() => {
+    if (open) return undefined;
+    let timer = 0;
+    const later = (ms: number, then: () => void) => { timer = window.setTimeout(then, ms); };
+    const speak = () => {
+      if (document.hidden || document.activeElement?.matches(TYPING) || bubbleWouldCover(toggle.current)) { later(BUSY_RETRY, speak); return; }
+      const t = teasing.current;
+      t.last = nextOf(TEASERS.length, t.last);
+      t.count += 1;
+      setTease({ n: t.count, text: TEASERS[t.last] });
+      later(TEASE_FOR, () => { setTease(null); later(teaseGap(), speak); });
+    };
+    later(teasing.current.count === 0 ? FIRST_TEASE : teaseGap(), speak);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+
   // Times come from the click's own timestamp, which shares performance.now()'s clock (the canvas reads that).
   const say = (text: string, at: number) => {
     setLine(text);
     mood.current.talkUntil = at + 1400;
   };
 
-  const onToggle = (e: MouseEvent) => {
-    if (open) { setOpen(false); return; }
+  // A tap's show: a shout over the character and a dance while it waves (the 3D character reads these times; the
+  // SVG stand-in dances in CSS), with confetti out of the button when the tap opened the panel.
+  const perform = (at: number, confetti: boolean) => {
+    setShow({ n: show.n + 1, quip: nextOf(QUIPS.length, show.quip), burst: confetti ? show.burst + 1 : show.burst });
+    mood.current.danceUntil = at + 1800;
+    mood.current.waveUntil = at + 2600;
+  };
+
+  const openPanel = (at: number) => {
     const lost = document.querySelector('[data-robot-mood="lost"]') ? 'lost' : null;
-    setLine(pageLine(pathname, lost) ?? 'Hi, I am Byte. Where to?');
-    mood.current.waveUntil = e.timeStamp + 1400;
+    setLine(pageLine(pathname, lost, sectionInView()) ?? 'Hi, I am Byte. Where to?');
+    setTease(null);
+    perform(at, true);
     setOpen(true);
   };
 
+  const onToggle = (e: MouseEvent) => {
+    if (open) { setOpen(false); return; }
+    openPanel(e.timeStamp);
+  };
+
   const run = (id: ShortcutId, at: number) => {
-    if (id === 'rag') { say(RAG_LINE, at); return; }
+    if (id === 'rag') {
+      if (pathname !== '/') {
+        try { sessionStorage.setItem(PLAY_FILM, '1'); } catch { /* storage blocked: the link still goes there */ }
+        setOpen(false);
+        router.push('/#research');
+        return;
+      }
+      window.dispatchEvent(new Event(PLAY_FILM));
+      // On a phone the open panel would cover the film; on wider screens Byte sums it up while it plays.
+      if (window.matchMedia('(max-width: 670px)').matches) setOpen(false);
+      else say(RAG_LINE, at);
+      return;
+    }
     setOpen(false);
-    if (id === 'trace') {
-      if (pathname === '/') { window.dispatchEvent(new Event(TRACE_EVENT)); return; }
-      try { sessionStorage.setItem(TRACE_EVENT, '1'); } catch { /* storage blocked: the link still goes there */ }
-      router.push('/#compiler');
+    if (id === 'compiler') {
+      router.push(COMPILER_PAGE);
       return;
     }
     const target = document.getElementById('source-check');
     target?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-    target?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
+    target?.querySelector<HTMLButtonElement>('.switch')?.focus({ preventScroll: true });
   };
 
   const joke = (e: MouseEvent) => {
@@ -138,22 +210,18 @@ function Buddy({ pathname, env }: { pathname: string; env: SceneEnv | null }) {
     say(GENERAL[j.last], now);
   };
 
-  const hide = () => {
-    setRobotShown(false);
-    document.getElementById('main')?.focus({ preventScroll: true });
-  };
-
   const onReady = useCallback(() => setReady(true), []);
   const onError = useCallback(() => setFailed(true), []);
   const show3d = open && Boolean(env?.webgl) && !failed;
 
   return (
-    <div className="buddy" data-visible={awake && (open || !formInView)} data-open={open}>
+    <div className="buddy" data-open={open} data-tease={tease !== null && !open}>
       {open && (
         <section id={panelId} className="buddy-panel" aria-label="Byte, the site guide">
           <div className="buddy-head">
-            <div className="buddy-stage" data-ready={show3d && ready} aria-hidden="true">
-              <RobotPoster />
+            {/* Poking the character dances again: a pointer toy, so it stays hidden from assistive tech like the stage. */}
+            <div className="buddy-stage" data-ready={show3d && ready} aria-hidden="true" onClick={(e) => perform(e.timeStamp, false)}>
+              <div key={`dance-${show.n}`} className="buddy-dance"><RobotPoster /></div>
               {show3d && (
                 <div className="buddy-canvas">
                   <CanvasBoundary onError={onError}>
@@ -161,6 +229,7 @@ function Buddy({ pathname, env }: { pathname: string; env: SceneEnv | null }) {
                   </CanvasBoundary>
                 </div>
               )}
+              {show.quip >= 0 && !reduced && <span key={`quip-${show.n}`} className="buddy-quip">{QUIPS[show.quip]}</span>}
             </div>
             <div>
               <p className="buddy-name">Byte</p>
@@ -175,21 +244,33 @@ function Buddy({ pathname, env }: { pathname: string; env: SceneEnv | null }) {
           </div>
           <div className="buddy-foot">
             <button type="button" className="text-link" onClick={joke}>Tell a joke</button>
-            <button type="button" className="text-link buddy-quiet" onClick={hide}>Hide Byte</button>
           </div>
         </section>
       )}
-      <button
-        ref={toggle}
-        type="button"
-        className="buddy-toggle"
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        aria-label={open ? 'Close Byte' : 'Open Byte, the site guide'}
-        onClick={onToggle}
-      >
-        {open ? <CloseIcon width={22} height={22} /> : <RobotPoster />}
-      </button>
+      <div className="buddy-dock">
+        {tease && !open && (
+          // The same as tapping Byte, for a pointer; keyboard and screen-reader users have the button itself.
+          <p key={tease.n} className="buddy-tease" aria-hidden="true" onClick={(e) => openPanel(e.timeStamp)}>{tease.text}</p>
+        )}
+        {show.burst > 0 && !reduced && (
+          <span key={show.burst} className="buddy-confetti" aria-hidden="true">
+            {PIECES.map((p, i) => (
+              <i key={i} style={{ '--a': `${p.angle}deg`, '--d': `${p.distance}px`, '--s': `${p.spin}deg`, animationDelay: `${p.delay}ms` } as CSSProperties} />
+            ))}
+          </span>
+        )}
+        <button
+          ref={toggle}
+          type="button"
+          className="buddy-toggle"
+          aria-expanded={open}
+          aria-controls={open ? panelId : undefined}
+          aria-label={open ? 'Close Byte' : 'Open Byte, the site guide'}
+          onClick={onToggle}
+        >
+          {open ? <CloseIcon width={24} height={24} /> : <RobotPoster />}
+        </button>
+      </div>
     </div>
   );
 }

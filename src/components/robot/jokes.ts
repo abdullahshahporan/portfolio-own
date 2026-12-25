@@ -3,13 +3,14 @@
 
 export type Mood = 'lost' | null;
 
-const PAGE: { match: (path: string) => boolean; line: string }[] = [
-  { match: (p) => p === '/', line: 'Scroll down and the core opens up. It never opens up to me.' },
-  { match: (p) => p === '/projects', line: 'Hover a card and it tilts. I asked my gyroscope. It said no.' },
+// By page, and on the homepage by the section on screen. The contact section closes every page.
+const PAGE: { match: (path: string, section: string | null) => boolean; line: string }[] = [
+  { match: (_, s) => s === 'contact', line: 'The form opens your email app. I’m a robot, not a mail server.' },
+  { match: (p, s) => p === '/' && s === 'projects', line: 'Hover a card and it tilts. I asked my gyroscope. It said no.' },
+  { match: (p, s) => p === '/' && s === 'research', line: 'Planted text in the corpus? Not on my watch.' },
+  { match: (p, s) => p === '/' && s === 'about', line: 'Abdullah built a compiler with Bangla keywords. I only speak binary.' },
+  { match: (p) => p === '/', line: 'The story plays by itself. Eight chapters, and I’m in none of them. Yet.' },
   { match: (p) => p.startsWith('/projects/'), line: 'Concept screens are labelled as concepts. I’m labelled too: concept robot.' },
-  { match: (p) => p === '/research', line: 'Planted text in the corpus? Not on my watch.' },
-  { match: (p) => p === '/about', line: 'Abdullah built a compiler with Bangla keywords. I only speak binary.' },
-  { match: (p) => p === '/contact', line: 'The form opens your email app. I’m a robot, not a mail server.' },
 ];
 
 export const LOST = 'I looked everywhere. This page isn’t in my index.';
@@ -28,15 +29,36 @@ export const GENERAL = [
   'I don’t have bugs. I have undocumented features.',
 ];
 
-export function pageLine(path: string, mood: Mood) {
+// Now and then Byte asks for a tap in a bubble; tapped, it shouts one of the quips while it dances.
+export const TEASERS = [
+  'Psst. Tap me.',
+  'I do robot tricks. Tap!',
+  'Bored? Poke the robot.',
+  'Tap me. I promise not to byte.',
+  'I know a UDP joke. Tap?',
+  'Need a guide? Tap me.',
+  'Tap for a tiny robot dance.',
+  'Hello, world! Tap me.',
+  'One tap. Zero bugs. Probably.',
+  'My dance moves are O(1). Tap!',
+];
+
+export const QUIPS = ['Ta-da!', 'Beep boop!', 'You rang?', 'Hello, world!', 'Wheee!', 'Boot complete!', 'Dance mode: on', 'sudo dance'];
+
+export function pageLine(path: string, mood: Mood, section: string | null = null) {
   if (mood === 'lost') return LOST;
-  return PAGE.find((p) => p.match(path))?.line ?? null;
+  return PAGE.find((p) => p.match(path, section))?.line ?? null;
+}
+
+/** A random index below `length` that is not `previous` (when there is a choice). */
+export function nextOf(length: number, previous: number) {
+  if (length < 2) return 0;
+  if (previous < 0 || previous >= length) return Math.floor(Math.random() * length);
+  const n = Math.floor(Math.random() * (length - 1));
+  return n >= previous ? n + 1 : n;
 }
 
 /** Next general joke, never the same one twice in a row. */
 export function nextJoke(previous: number) {
-  if (GENERAL.length < 2) return 0;
-  if (previous < 0 || previous >= GENERAL.length) return Math.floor(Math.random() * GENERAL.length);
-  const n = Math.floor(Math.random() * (GENERAL.length - 1));
-  return n >= previous ? n + 1 : n;
+  return nextOf(GENERAL.length, previous);
 }
