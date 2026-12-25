@@ -9,17 +9,15 @@ import type { SceneProps } from './LazyScene';
 
 // WebGL cannot read CSS custom properties per frame, so these mirror the :root tokens in globals.css.
 export const C = {
-  accent: new THREE.Color('#79ddf2'), // --accent
-  warn: new THREE.Color('#f2c879'), // --warn
-  steel: new THREE.Color('#647f99'), // --steel
-  steelSoft: new THREE.Color('#8aa2b8'), // --steel-soft
-  platinum: new THREE.Color('#e5e7eb'), // --fg
-  carbon: new THREE.Color('#11151b'), // --surface
-  ink: new THREE.Color('#05070a'), // --bg-deep
+  accent: new THREE.Color('#edcda7'), // --accent
+  accentStrong: new THREE.Color('#f6e3c8'), // --accent-strong
+  warn: new THREE.Color('#f29b7f'), // --warn
+  steel: new THREE.Color('#6d7280'), // --steel
+  steelSoft: new THREE.Color('#a3a7b3'), // --steel-soft
+  platinum: new THREE.Color('#f8f5ef'), // --fg
+  carbon: new THREE.Color('#111319'), // --surface
+  ink: new THREE.Color('#07080b'), // --bg-deep
 };
-
-/** Label rendered as HTML over the canvas; kept under the site header and the robot. */
-export const LABEL_Z = [2, 0];
 
 // Renders one frame when a demand-mode (reduced motion) view becomes visible, then signals ready.
 export function Kick({ active, onReady }: { active: boolean; onReady: () => void }) {
@@ -43,12 +41,12 @@ export function Studio({ lowPower }: { lowPower: boolean }) {
   return (
     <>
       <ambientLight intensity={0.3} />
-      <directionalLight position={[4, 6, 5]} intensity={2} color="#eef4ff" />
-      <directionalLight position={[-5, 1, -4]} intensity={2.2} color="#79ddf2" />
+      <directionalLight position={[4, 6, 5]} intensity={2} color={C.platinum} />
+      <directionalLight position={[-5, 1, -4]} intensity={2.2} color={C.accent} />
       <Environment resolution={lowPower ? 32 : 64} frames={1}>
-        <Lightformer form="rect" intensity={2.2} color="#dbe9ff" position={[0, 5, 2]} scale={[10, 4, 1]} rotation={[Math.PI / 2, 0, 0]} />
-        <Lightformer form="rect" intensity={2.6} color="#79ddf2" position={[-5, 1, -3]} scale={[2, 8, 1]} rotation={[0, Math.PI / 3, 0]} />
-        <Lightformer form="rect" intensity={0.8} color="#647f99" position={[5, 0, 4]} scale={[6, 6, 1]} rotation={[0, -Math.PI / 4, 0]} />
+        <Lightformer form="rect" intensity={2.2} color={C.platinum} position={[0, 5, 2]} scale={[10, 4, 1]} rotation={[Math.PI / 2, 0, 0]} />
+        <Lightformer form="rect" intensity={2.6} color={C.accent} position={[-5, 1, -3]} scale={[2, 8, 1]} rotation={[0, Math.PI / 3, 0]} />
+        <Lightformer form="rect" intensity={0.8} color={C.steel} position={[5, 0, 4]} scale={[6, 6, 1]} rotation={[0, -Math.PI / 4, 0]} />
       </Environment>
     </>
   );
@@ -81,7 +79,7 @@ export function SceneCanvas({ active, reduced, lowPower, onReady, camera, lookAt
  * Glass as a translucent clear-coated tint. Real transmission samples what is behind it, and these canvases are
  * transparent, so it would read as nearly invisible while costing an extra render pass.
  */
-export function Glass({ tint = '#bfe9f5', opacity = 0.16 }: { tint?: string; opacity?: number }) {
+export function Glass({ tint = C.accentStrong, opacity = 0.16 }: { tint?: THREE.ColorRepresentation; opacity?: number }) {
   return (
     <meshPhysicalMaterial
       color={tint} transparent opacity={opacity} roughness={0.08} metalness={0.2}

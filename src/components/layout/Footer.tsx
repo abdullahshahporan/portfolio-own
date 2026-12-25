@@ -1,43 +1,68 @@
-import Link from 'next/link';
-import { nav, site } from '@/data/site';
-import { GitHubIcon, LinkedInIcon, MailIcon } from '@/components/ui/Icons';
-import { RobotToggle } from '@/components/robot/RobotToggle';
-import { MotionToggle } from './MotionToggle';
+import { contactLink, nav, site } from '@/data/site';
+import { ContactForm } from '@/components/contact/ContactForm';
+import { CopyEmail } from '@/components/contact/CopyEmail';
+import { GitHubIcon, LinkedInIcon, MailIcon, PinIcon } from '@/components/ui/Icons';
+import { Reveal } from '@/components/ui/Reveal';
+import { SectionLink } from './SectionLink';
 
+const links = [
+  { href: `mailto:${site.email}`, label: 'Email', value: site.email, Icon: MailIcon, external: false },
+  { href: site.github, label: 'GitHub', value: 'github.com/abdullahshahporan', Icon: GitHubIcon, external: true },
+  { href: site.linkedin, label: 'LinkedIn', value: 'linkedin.com/in/abdullah-md-shahporan', Icon: LinkedInIcon, external: true },
+];
+
+// The contact section closes every page, so "Get in touch" always lands here: the addresses, a copy button and a
+// message form that opens the visitor's own email app. Then the section links, credits and the two toggles.
 export function Footer() {
   return (
-    <footer className="site-footer">
-      <div className="container-x grid gap-10 py-14 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="grid content-start gap-4">
-          <Link href="/" className="brand w-fit">
-            <span className="monogram" aria-hidden="true">{site.monogram}</span>
-            <span className="font-display font-semibold">{site.name}</span>
-          </Link>
-          <p className="muted max-w-sm text-[0.95rem]">
-            {site.department}, {site.schoolShort}. {site.location}.
-          </p>
-          <div className="flex flex-wrap gap-3"><MotionToggle withLabel /><RobotToggle /></div>
+    <footer id={contactLink.id} className="site-footer" aria-labelledby="contact-title">
+      <div className="container-x">
+        <div className="contact-grid">
+          <div className="grid content-start gap-7">
+            <Reveal className="grid gap-4">
+              <h2 id="contact-title" className="section-title foot-title">Get in <em>touch</em></h2>
+              <p className="foot-lede">{site.availability}</p>
+            </Reveal>
+            <ul className="grid gap-3">
+              {links.map(({ href, label, value, Icon, external }, i) => (
+                <Reveal as="li" key={label} delay={0.08 + i * 0.07}>
+                  <a href={href} className="panel contact-link" {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}>
+                    <span className="contact-icon"><Icon /></span>
+                    <span className="grid min-w-0"><strong>{label}</strong><span className="muted truncate">{value}</span></span>
+                  </a>
+                </Reveal>
+              ))}
+              <Reveal as="li" delay={0.08 + links.length * 0.07}>
+                <div className="panel contact-link">
+                  <span className="contact-icon"><PinIcon /></span>
+                  <span className="grid"><strong>Location</strong><span className="muted">{site.location}</span></span>
+                </div>
+              </Reveal>
+            </ul>
+            <CopyEmail email={site.email} />
+          </div>
+          <Reveal delay={0.12} className="panel contact-form">
+            <h3>Write a message</h3>
+            <ContactForm to={site.email} />
+          </Reveal>
         </div>
-        <nav aria-label="Footer">
-          <h2 className="mb-3 font-display text-base">Pages</h2>
-          <ul className="grid gap-1">
-            {nav.map((item) => (
-              <li key={item.href}><Link href={item.href} className="muted inline-flex min-h-11 items-center hover:text-fg">{item.label}</Link></li>
-            ))}
-          </ul>
-        </nav>
-        <div>
-          <h2 className="mb-3 font-display text-base">Elsewhere</h2>
-          <ul className="grid gap-1">
-            <li><a href={site.github} rel="noreferrer" target="_blank" className="muted inline-flex min-h-11 items-center gap-3 hover:text-fg"><GitHubIcon width={18} height={18} />GitHub</a></li>
-            <li><a href={site.linkedin} rel="noreferrer" target="_blank" className="muted inline-flex min-h-11 items-center gap-3 hover:text-fg"><LinkedInIcon width={18} height={18} />LinkedIn</a></li>
-            <li><a href={`mailto:${site.email}`} className="muted inline-flex min-h-11 items-center gap-3 hover:text-fg"><MailIcon width={18} height={18} />{site.email}</a></li>
-          </ul>
+
+        <div className="foot-meta">
+          <div className="grid gap-4">
+            <nav aria-label="Footer">
+              <ul>
+                <li><SectionLink id="story">Home</SectionLink></li>
+                {nav.map((item) => <li key={item.id}><SectionLink id={item.id}>{item.label}</SectionLink></li>)}
+                <li><a href="#main">Back to top</a></li>
+              </ul>
+            </nav>
+            <div className="foot-credits note">
+              <p>{site.department}, {site.schoolShort}. {site.location}.</p>
+              <p>The story scenes are AI-generated illustrations, not photographs.</p>
+              <p>Built with Next.js and React Three Fiber.</p>
+            </div>
+          </div>
         </div>
-      </div>
-      <div className="container-x flex flex-wrap justify-between gap-3 border-t border-line py-6 text-sm faint">
-        <p>The 3D core is an original model built in Blender for this site.</p>
-        <p>Built with Next.js, React Three Fiber and Motion.</p>
       </div>
     </footer>
   );

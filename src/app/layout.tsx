@@ -1,17 +1,30 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
+import localFont from 'next/font/local';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
-import { MotionPreference, motionInitScript } from '@/components/layout/MotionPreference';
+import { MotionPreference } from '@/components/layout/MotionPreference';
 import { RobotBuddy } from '@/components/robot/RobotBuddy';
 import { site } from '@/data/site';
 import './globals.css';
 import './demo.css';
+import './film.css';
 
-// next/font downloads these at build time and serves them from this site, so visitors never hit Google.
-const display = Space_Grotesk({ subsets: ['latin'], variable: '--font-space-grotesk', display: 'swap' });
-const body = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
-const code = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains', display: 'swap' });
+// The cinematic kit's two families, served from this site (SIL Open Font Licence; texts in ./fonts).
+// DM Sans sets the body, labels and the first name; Fraunces Italic sets the surname and one word per title.
+const sans = localFont({
+  src: [
+    { path: './fonts/dm-sans-400.woff', weight: '400', style: 'normal' },
+    { path: './fonts/dm-sans-700.woff', weight: '700', style: 'normal' },
+  ],
+  variable: '--font-dm',
+  display: 'swap',
+});
+const serif = localFont({
+  src: [{ path: './fonts/fraunces-italic-400.woff', weight: '400', style: 'italic' }],
+  variable: '--font-fraunces',
+  display: 'swap',
+  adjustFontFallback: 'Times New Roman',
+});
 
 const description = `${site.name}, ${site.department} at ${site.schoolShort}. ${site.lede}`;
 
@@ -25,7 +38,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export const viewport: Viewport = { themeColor: '#080a0e', colorScheme: 'dark' };
+export const viewport: Viewport = { themeColor: '#0a0c10', colorScheme: 'dark' };
 
 // Person structured data with verified facts only.
 const personLd = {
@@ -36,17 +49,25 @@ const personLd = {
   email: `mailto:${site.email}`,
   address: { '@type': 'PostalAddress', addressLocality: 'Khulna', addressCountry: 'BD' },
   affiliation: { '@type': 'CollegeOrUniversity', name: site.school },
+  alumniOf: [
+    { '@type': 'EducationalOrganization', name: 'City College Khulna' },
+    { '@type': 'EducationalOrganization', name: 'Govt. Laboratory High School, Khulna' },
+  ],
   knowsAbout: ['Software engineering', 'Web development', 'Mobile development', 'Retrieval-augmented generation security'],
   sameAs: [site.github, site.linkedin],
 };
 
+// Without JavaScript: reveal everything that animates in, and hide what needs scripts (the story's and the research
+// explainer's controls; the explainer keeps its written steps).
+const noscriptCss = '[data-reveal]{opacity:1!important;transform:none!important}.needs-js{display:none!important}';
+
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} ${code.variable}`} suppressHydrationWarning>
+    // data-scroll-behavior: the CSS scrolls smoothly within the page; Next turns that off during route changes.
+    <html lang="en" className={`${sans.variable} ${serif.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: motionInitScript }} />
         <noscript>
-          <style>{'[data-reveal]{opacity:1!important;transform:none!important}'}</style>
+          <style>{noscriptCss}</style>
         </noscript>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personLd) }} />
       </head>
@@ -54,7 +75,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <a href="#main" className="skip-link">Skip to content</a>
         <MotionPreference>
           <Header />
-          <main id="main" tabIndex={-1} className="outline-none">{children}</main>
+          <main id="main" tabIndex={-1} className="site-main outline-none">{children}</main>
           <Footer />
           <RobotBuddy />
         </MotionPreference>

@@ -8,7 +8,7 @@ export default function NotFound() {
       <p className="muted max-w-xl">The link may be old, or the address mistyped.</p>
       <div className="flex flex-wrap gap-3">
         <Link href="/" className="btn btn-primary">Go home</Link>
-        <Link href="/projects" className="btn btn-ghost">See the work</Link>
+        <Link href="/#projects" className="btn btn-ghost">See the projects</Link>
       </div>
     </div>
   );

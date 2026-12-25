@@ -2,34 +2,38 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
-import { nav, site } from '@/data/site';
-import { CloseIcon, GitHubIcon, MenuIcon } from '@/components/ui/Icons';
-import { MotionToggle } from './MotionToggle';
+import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
+import { contactLink, nav, sections, site } from '@/data/site';
+import { CloseIcon, GitHubIcon, MailIcon, MenuIcon } from '@/components/ui/Icons';
+import { SectionLink } from './SectionLink';
 
-const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
+type NavId = (typeof sections)[number]['nav'];
 
+const subscribeScroll = (cb: () => void) => {
+  window.addEventListener('scroll', cb, { passive: true });
+  return () => window.removeEventListener('scroll', cb);
+};
+const scrolledNow = () => window.scrollY > 8;
+
+// The kit's header: the SP mark, three links, GitHub and a "Get in touch" pill. It stays at the top of the window;
+// once the page scrolls it gets a glass backdrop and tightens a little. On the homepage the link for the section
+// under the middle of the window is marked as current. Below 671 px the links fold into a small menu.
 export function Header() {
   const pathname = usePathname();
+  const home = pathname === '/';
+  const scrolled = useSyncExternalStore(subscribeScroll, scrolledNow, () => false);
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [lastPath, setLastPath] = useState(pathname);
+  const [spied, setSpied] = useState<NavId>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLElement>(null);
+  const current = home ? spied : null;
 
   // Close the menu when the route changes (state derived during render, not in an effect).
   if (pathname !== lastPath) {
     setLastPath(pathname);
     setOpen(false);
   }
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -40,74 +44,78 @@ export function Header() {
         button.current?.focus();
       }
     };
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!menu.current?.contains(target) && !button.current?.contains(target)) setOpen(false);
+    };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+    };
   }, [open]);
 
+  // Scroll spy: a one-pixel line just above the middle of the window; the section crossing it is current.
+  useEffect(() => {
+    if (!home) return undefined;
+    const navOf = new Map<string, NavId>(sections.map((s) => [s.id, s.nav]));
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => { if (e.isIntersecting) setSpied(navOf.get(e.target.id) ?? null); }),
+      { rootMargin: '-45% 0px -54% 0px' },
+    );
+    sections.forEach((s) => {
+      const el = document.getElementById(s.id);
+      if (el) io.observe(el);
+    });
+    return () => io.disconnect();
+  }, [home]);
+
+  // On the homepage the mark goes back to the top without reloading anything.
+  const toTop = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!home) return;
+    event.preventDefault();
+    window.scrollTo({ top: 0 });
+  };
+  const close = () => setOpen(false);
+
   return (
-    <header className="site-header" data-scrolled={scrolled} data-open={open}>
-      <div className="container-x flex h-full items-center justify-between gap-4">
-        <Link href="/" className="brand" aria-label={`${site.name}, home`}>
-          <span className="monogram" aria-hidden="true">{site.monogram}</span>
-          <span className="hidden font-display text-[1.02rem] font-semibold sm:block">{site.name}</span>
+    <header className="site-header" data-scrolled={scrolled}>
+      <div className="container-x header-row">
+        <Link href="/" className="mark" aria-label={`${site.name}, home`} onClick={toTop}>
+          S<b>P</b>
         </Link>
 
-        <nav aria-label="Main" className="hidden md:block">
-          <ul className="flex items-center gap-1">
-            {nav.map((item) => {
-              const active = isActive(pathname, item.href);
-              return (
-                <li key={item.href}>
-                  <Link href={item.href} className="nav-link" aria-current={active ? 'page' : undefined}>
-                    {item.label}
-                    {active && <motion.span layoutId="nav-indicator" className="nav-indicator" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+        <nav ref={menu} id="site-nav" aria-label="Main" className="site-nav" data-open={open}>
+          {nav.map((item) => (
+            <SectionLink key={item.id} id={item.id} aria-current={current === item.id ? 'true' : undefined} onClick={close}>
+              {item.label}
+            </SectionLink>
+          ))}
         </nav>
 
-        <div className="flex items-center gap-2">
-          <a href={site.github} className="icon-btn" aria-label="GitHub profile" rel="noreferrer" target="_blank">
-            <GitHubIcon width={20} height={20} />
+        <div className="header-right">
+          <a href={site.github} className="header-github" rel="noreferrer" target="_blank" aria-label="GitHub profile">
+            <GitHubIcon />
+            <span aria-hidden="true">GitHub</span>
           </a>
-          <MotionToggle />
+          <SectionLink id={contactLink.id} className="pill" aria-current={current === contactLink.id ? 'true' : undefined}>
+            <MailIcon />
+            {contactLink.label}
+          </SectionLink>
           <button
             ref={button}
             type="button"
-            className="icon-btn md:hidden"
+            className="menu-btn"
             aria-expanded={open}
-            aria-controls="mobile-menu"
-            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-controls="site-nav"
+            aria-label={open ? 'Close menu' : 'Menu'}
             onClick={() => setOpen((v) => !v)}
           >
-            {open ? <CloseIcon width={20} height={20} /> : <MenuIcon width={20} height={20} />}
+            {open ? <CloseIcon /> : <MenuIcon />}
           </button>
         </div>
       </div>
-
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            ref={menu}
-            id="mobile-menu"
-            className="mobile-menu md:hidden"
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <nav aria-label="Mobile">
-              {[{ href: '/', label: 'Home' }, ...nav].map((item) => (
-                <Link key={item.href} href={item.href} aria-current={(item.href === '/' ? pathname === '/' : isActive(pathname, item.href)) ? 'page' : undefined}>
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </header>
   );
 }

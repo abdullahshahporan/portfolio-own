@@ -1,7 +1,7 @@
 // Skills are listed only with evidence: a project in this portfolio that uses them, or the owner's public profile.
 // No levels or percentages.
 
-// `slug` links to a project case study; `href` to another page of the site.
+// `slug` links to a project case study; `href` to a section of the homepage, written /#id.
 export type Skill = { name: string; slug?: string; href?: string; source: string };
 export type SkillGroup = { group: string; blurb: string; items: Skill[] };
 
@@ -34,11 +34,11 @@ export const skills: SkillGroup[] = [
   },
   {
     group: 'AI and research',
-    blurb: 'Ongoing work, details on the research page.',
+    blurb: 'Ongoing work, explained in the research section.',
     items: [
-      { name: 'RAG security', href: '/research', source: 'Research, ongoing' },
-      { name: 'Data poisoning attacks', href: '/research', source: 'Research, ongoing' },
-      { name: 'Retrieval integrity', href: '/research', source: 'Research, ongoing' },
+      { name: 'RAG security', href: '/#research', source: 'Research, ongoing' },
+      { name: 'Data poisoning attacks', href: '/#research', source: 'Research, ongoing' },
+      { name: 'Retrieval integrity', href: '/#research', source: 'Research, ongoing' },
     ],
   },
   {

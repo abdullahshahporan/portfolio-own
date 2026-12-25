@@ -57,7 +57,7 @@ function Shapes({ reduced, pointer }: Pick<SceneProps, 'reduced' | 'pointer'>) {
     <group ref={root}>
       <mesh ref={cube} position={[-1.85, 1.55, 0.3]}>
         <boxGeometry args={[0.55, 0.55, 0.55]} />
-        <Glass tint="#a8ecf8" opacity={0.2} />
+        <Glass tint={C.accentStrong} opacity={0.2} />
         <Edges color={C.accent} lineWidth={1.4} />
       </mesh>
       <mesh ref={torus} position={[1.88, 1.5, 0]}>

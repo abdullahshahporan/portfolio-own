@@ -13,8 +13,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // The design handoff kit is kept next to the app locally but is not part of the repository.
+    // The design handoff kits are kept next to the app locally but are not part of the repository.
     "ShahPoran_3D_Portfolio_Kit/**",
+    "ShahPoran_Cinematic_Kit/**",
   ]),
 ]);
 

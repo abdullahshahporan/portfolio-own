@@ -39,6 +39,7 @@
   ],
   "exclude": [
     "node_modules",
-    "ShahPoran_3D_Portfolio_Kit"
+    "ShahPoran_3D_Portfolio_Kit",
+    "ShahPoran_Cinematic_Kit"
   ]
 }
