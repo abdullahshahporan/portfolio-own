@@ -10,8 +10,8 @@ import { sourceSample } from '../data/featured.ts';
 import { buildMailto, validateContact } from './contact.ts';
 import { projects } from '../data/projects.ts';
 import { skills } from '../data/skills.ts';
-import { FILM_BASE, FILM_SECONDS, filmBeats, filmDocs, filmParts, filmQuestion, kbOrder, type DocId } from '../data/ragFilm.ts';
-import { beatIndexAt, resolveFrames } from './film.ts';
+import { FILM_BASE, FILM_SECONDS, filmBeats, filmDocs, filmParts, filmQuestion, filmStations, kbOrder, type DocId } from '../data/ragFilm.ts';
+import { beatIndexAt, furthestStation, resolveFrames } from './film.ts';
 import { COMPILER_PAGE, shortcutsFor } from '../components/robot/guide.ts';
 
 test('filters only offer categories that have projects', () => {
@@ -170,6 +170,22 @@ test('film helpers: the beat at a time, and frames built from changes', () => {
   assert.equal(beatIndexAt(3, []), 0);
   const frames = resolveFrames({ a: 0, b: 0 }, [{ set: { a: 1 } }, { set: { b: 2 } }, { reset: true, set: { b: 3 } }]);
   assert.deepEqual(frames, [{ a: 1, b: 0 }, { a: 1, b: 2 }, { a: 0, b: 3 }], 'changes carry forward until a reset');
+  const cams = [{ part: 1, cam: 'x' }, { part: 1, cam: 'b' }, { part: 1, cam: 'a' }, { part: 2, cam: 'a' }, { part: 2, cam: 'x' }];
+  assert.deepEqual(furthestStation(cams, ['a', 'b']), [-1, 1, 1, 0, 0], 'the furthest station holds, and a new part starts again');
+});
+
+test('RAG explainer: the station tracker fills once per part and lights where the camera is', () => {
+  const frames = resolveFrames(FILM_BASE, filmBeats);
+  const order = filmStations.map((s) => s.cam);
+  const reach = furthestStation(frames, order);
+  frames.forEach((f, i) => {
+    if (f.cam !== 'wide') assert.equal(order[reach[i]], f.cam, `${filmBeats[i].id}: the camera is on the furthest station so far`);
+    if (filmBeats[i].reset) assert.equal(reach[i], -1, `${filmBeats[i].id}: a part's title card starts the tracker empty`);
+  });
+  for (const p of filmParts) {
+    const last = frames.map((f, i) => [f, i] as const).filter(([f]) => f.part === p.part).at(-1)!;
+    assert.equal(reach[last[1]], order.length - 1, `part ${p.part} ends with the model answering`);
+  }
 });
 
 test('RAG explainer: three parts in time order, each opening on its title card', () => {
