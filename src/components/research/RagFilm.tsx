@@ -5,26 +5,29 @@ import { useMotionPref } from '@/components/layout/MotionPreference';
 import { PauseIcon, PlayIcon, ReplayIcon, ShieldIcon } from '@/components/ui/Icons';
 import { usePageVisible } from '@/components/ui/usePageVisible';
 import {
-  FILM_BASE, FILM_SECONDS, filmBeats, filmDocs, filmParts, filmQuestion, kbOrder, plantedClaim,
+  FILM_BASE, FILM_SECONDS, filmBeats, filmDocs, filmParts, filmQuestion, filmStations, kbOrder, plantedClaim,
   type DocId, type Frame,
 } from '@/data/ragFilm';
 import { research } from '@/data/research';
 import { PLAY_FILM } from '@/lib/events';
-import { beatIndexAt, resolveFrames } from '@/lib/film';
+import { beatIndexAt, furthestStation, resolveFrames } from '@/lib/film';
 
 const FRAMES: readonly Frame[] = resolveFrames(FILM_BASE, filmBeats);
 const STARTS = filmBeats.map((b) => b.at);
 const PART_ENDS = filmParts.map((p, i) => filmParts[i + 1]?.at ?? FILM_SECONDS);
+const REACH = furthestStation(FRAMES, filmStations.map((s) => s.cam));
 const vars = (v: Record<string, number>) => v as CSSProperties;
 const paper = research.citations.RAGuard;
 
 // The research explainer: a 43-second film in three parts and a closing card, drawn with HTML and CSS from one state
 // per beat (data/ragFilm.ts). A camera pushes in on the station where the action is, and the captions sit on the
-// picture like subtitles. It plays by itself once most of the picture and the whole subtitle line are on screen (so
-// the first line is never missed), holds when less than 40% is left on screen or the tab is hidden, and stops on its
-// last frame with Replay and a way on to the hands-on source check. Under reduced motion it waits for Play and the
-// camera stays still. The scene is decorative to assistive technology: each caption carries the meaning, and the
-// transcript below holds them all.
+// picture like subtitles. It plays by itself, on every screen, once most of the picture and the whole subtitle line
+// are on screen (so the first line is never missed), holds when less than 40% is left on screen or the tab is hidden,
+// and stops on its last frame with Replay and a way on to the hands-on source check. Scrolled away from the end and
+// back, it plays again from the start. A tap on the picture pauses or plays it, as on a video. Below 1181 px, where
+// the film cuts between stations, a tracker over the picture lights the station in action and fills as each part
+// moves along the pipeline. Under reduced motion it still plays by itself, as plain cuts with the camera still. The
+// scene is decorative to assistive technology: each caption carries the meaning, and the transcript below holds them.
 export function RagFilm() {
   const { reduced } = useMotionPref();
   const pageVisible = usePageVisible();
@@ -35,6 +38,8 @@ export function RagFilm() {
   // Ready for automatic play: true once the picture and the subtitles can be read, false again below 40% on screen.
   const [readable, setReadable] = useState(false);
   const [ended, setEnded] = useState(false);
+  // The play or pause sign that flashes over the picture after a tap on it; n makes each tap a new flash.
+  const [flash, setFlash] = useState<{ n: number; play: boolean } | null>(null);
 
   const root = useRef<HTMLElement>(null);
   const frame = useRef<HTMLDivElement>(null);
@@ -43,7 +48,7 @@ export function RagFilm() {
   const time = useRef(0);
   const shown = useRef(0);
 
-  const wants = choice ?? !reduced;
+  const wants = choice ?? true;
   const active = wants && !ended;
   // Automatic play waits until the film can be read; a pressed play button only needs it to be visible.
   const playing = active && pageVisible && (choice === true ? ratio > 0 : readable);
@@ -101,6 +106,12 @@ export function RagFilm() {
       }
       setRatio(share);
       setReadable((was) => (boxOk && lineOk ? true : share < 0.4 ? false : was));
+      // Finished and now off screen: rewind out of sight, so the film plays again when the visitor comes back.
+      if (share === 0 && time.current >= FILM_SECONDS) {
+        show(0);
+        setEnded(false);
+        setChoice(null);
+      }
     }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
     io.observe(box);
     io.observe(line);
@@ -149,9 +160,15 @@ export function RagFilm() {
     setEnded(false);
     show(at);
   };
+  /** A tap on the picture: the same as the play button, with a sign over the picture to show what it did. */
+  const tapPicture = () => {
+    setFlash((was) => ({ n: (was?.n ?? 0) + 1, play: !active }));
+    toggle();
+  };
   const label = active ? 'Pause the explainer' : ended ? 'Replay the explainer' : 'Play the explainer';
 
   const planted = f.tray.flatMap((id, i) => (filmDocs[id].planted ? [i] : []));
+  const reach = REACH[beat];
 
   return (
     <figure ref={root} className="film" aria-labelledby="film-title" data-playing={playing}>
@@ -181,7 +198,8 @@ export function RagFilm() {
       </div>
 
       <div ref={frame} className="film-frame">
-        <div ref={screen} className="film-screen needs-js" aria-hidden="true" data-part={f.part}>
+        {/* The play button beside the parts is the control for keyboards and screen readers; the tap is a shortcut. */}
+        <div ref={screen} className="film-screen needs-js" aria-hidden="true" data-part={f.part} onClick={tapPicture}>
           <div className="fs" data-cam={f.cam}>
             <div className="fs-col fs-ask">
               <span className="fs-label">Question</span>
@@ -271,6 +289,28 @@ export function RagFilm() {
             )}
           </div>
         </div>
+
+        {/* Phones and tablets: where the action is along the pipeline. The station in action lights up, the ones the
+            part has passed stay lit, and the line fills between them. Hidden under the title cards. */}
+        <ol
+          className="film-track needs-js"
+          aria-hidden="true"
+          data-hide={Boolean(f.card)}
+          style={vars({ '--reach': Math.max(0, reach) / (filmStations.length - 1) })}
+        >
+          {filmStations.map((s, i) => (
+            <li key={s.cam} data-state={f.cam === s.cam ? 'now' : i <= reach ? 'done' : 'next'}>
+              <i />
+              <span>{s.label}</span>
+            </li>
+          ))}
+        </ol>
+
+        {flash && (
+          <span key={flash.n} className="film-flash needs-js" aria-hidden="true">
+            {flash.play ? <PlayIcon /> : <PauseIcon />}
+          </span>
+        )}
 
         {/* Subtitles over the picture. Announced only while paused, so playback stays quiet for screen readers. Under a
             part's title card the line would only repeat the card, so it is hidden from sight but still read out. */}

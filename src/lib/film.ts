@@ -15,6 +15,19 @@ export function beatIndexAt(t: number, starts: readonly number[]): number {
 }
 
 /**
+ * For each frame, the furthest station (its index in `order`) the camera has been on so far within the frame's part,
+ * or -1 before it has been on any. A part restarts the count, so the tracker under the picture fills again each part.
+ */
+export function furthestStation<C>(frames: readonly { part: number; cam: C }[], order: readonly C[]): number[] {
+  const out: number[] = [];
+  frames.forEach((f, i) => {
+    const before = i > 0 && frames[i - 1].part === f.part ? out[i - 1] : -1;
+    out.push(Math.max(before, order.indexOf(f.cam)));
+  });
+  return out;
+}
+
+/**
  * Each beat lists only what changes. A beat marked `reset` starts again from `base`, as each part of the film
  * does; any other beat starts from the beat before it.
  */

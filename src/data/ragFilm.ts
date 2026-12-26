@@ -54,6 +54,14 @@ export type Card = { kicker: string; title: string };
 /** Where the camera looks: the whole pipeline, or pushed in on one station. */
 export type Camera = 'wide' | 'ask' | 'kb' | 'ctx' | 'out';
 
+/** The four stations in pipeline order, as the tracker over the picture names them on phones and tablets. */
+export const filmStations = [
+  { cam: 'ask', label: 'Question' },
+  { cam: 'kb', label: 'Sources' },
+  { cam: 'ctx', label: 'Context' },
+  { cam: 'out', label: 'Model' },
+] as const satisfies readonly { cam: Exclude<Camera, 'wide'>; label: string }[];
+
 /** Everything on screen during one beat. */
 export type Frame = {
   part: Part;

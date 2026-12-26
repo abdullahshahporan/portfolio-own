@@ -42,6 +42,16 @@
     var(--film-bg);
 }
 .film-frame { position: relative; }
+/* A tap on the picture pauses or plays the film; a sign flashes over the middle to show which. */
+.film-screen { cursor: pointer; }
+.film-flash {
+  position: absolute; left: 50%; top: 50%; z-index: 6; display: grid; place-items: center; width: 64px; height: 64px; margin: -32px 0 0 -32px;
+  border-radius: 50%; background: var(--film-sub); color: var(--fg); pointer-events: none; opacity: 0;
+  animation: film-flash 700ms var(--ease-out) both;
+}
+.film-flash svg { width: 26px; height: 26px; }
+/* The station tracker is for narrower screens, where the film cuts between stations (end of this file). */
+.film-track { display: none; }
 /* The bottom padding keeps the scene clear of the subtitles. */
 .fs {
   --row: 34px; --gap: 6px;
@@ -262,7 +272,7 @@
   .fs {
     --row: 31px;
     grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage";
-    place-items: center; min-height: 0; padding: 26px clamp(14px, 3vw, 28px) 104px;
+    place-items: center; min-height: 0; padding: 72px clamp(14px, 3vw, 28px) 104px;
   }
   .fs > * { grid-area: stage; }
   .fs-pipe { display: none; }
@@ -280,6 +290,40 @@
   .fs-ask { width: min(100%, 460px); }
   .fs-ctx { width: min(100%, 440px); }
   .fs-out { justify-items: center; text-align: center; }
+
+  /* The tracker over the picture: four stations on a line. The one in action is filled and sends out a ring while
+     the film plays; the ones this part has passed keep an accent ring, and the line fills up to the furthest. */
+  .film-track {
+    position: absolute; top: 18px; left: 12px; right: 12px; z-index: 4; pointer-events: none;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    transition: opacity var(--dur) var(--ease-out);
+  }
+  .film-track[data-hide="true"] { opacity: 0; }
+  .film-track::before, .film-track::after {
+    content: ""; position: absolute; top: 4px; left: 12.5%; right: 12.5%; height: 2px; border-radius: 2px;
+  }
+  .film-track::before { background: var(--line); }
+  .film-track::after {
+    background: var(--accent); transform-origin: left; transform: scaleX(var(--reach, 0));
+    transition: transform 700ms var(--ease-out);
+  }
+  .film-track li { position: relative; z-index: 1; display: grid; justify-items: center; gap: 8px; min-width: 0; }
+  .film-track i {
+    position: relative; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line-strong); background: var(--film-bg);
+    transition: transform var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+  }
+  .film-track i::after {
+    content: ""; position: absolute; inset: -7px; border-radius: 50%; border: 1px solid var(--accent); opacity: 0; pointer-events: none;
+  }
+  .film-track span {
+    font-size: 0.75rem; line-height: 1.2; color: var(--fg-faint); white-space: nowrap;
+    transition: color var(--dur) var(--ease-out);
+  }
+  .film-track li[data-state="done"] i { border-color: var(--accent); }
+  .film-track li[data-state="done"] span { color: var(--fg-muted); }
+  .film-track li[data-state="now"] i { border-color: var(--accent); background: var(--accent); transform: scale(1.4); }
+  .film-track li[data-state="now"] span { color: var(--accent); }
+  .film[data-playing="true"] .film-track li[data-state="now"] i::after { animation: track-ping 1.4s var(--ease-out) infinite; }
 }
 @media (max-width: 560px) {
   .fs { --row: 30px; padding-bottom: 112px; }
@@ -318,4 +362,6 @@
 @keyframes fs-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes fs-grow { from { opacity: 0; transform: scaleY(0); } to { opacity: 1; transform: none; } }
 @keyframes fs-think { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@keyframes film-flash { 0% { opacity: 0; transform: scale(0.8); } 25% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.25); } }
+@keyframes track-ping { from { opacity: 0.9; transform: scale(0.55); } to { opacity: 0; transform: scale(1.6); } }
 @keyframes fs-title { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
