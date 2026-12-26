@@ -25,6 +25,8 @@ const columnsOnServer = () => 3;
  * the S++ compiler, the MRT ticketing app) and a button for the rest. The hiding is CSS (globals.css, .project-grid),
  * so the server and the phone render the same list; a category filter always searches all of them. The filter and
  * "show all" last for the tab, so coming back from a case study finds the list as it was left.
+ * On phones those three lead the list, collapsed or not, so "Show all" adds the rest below them, where the visitor is
+ * looking, and never above (where the page would push the cards already read out of view).
  */
 const PHONE_PICKS = new Set(['kuet-cse-automation-web-portal', 's-plus-plus-compiler', 'mrt-ticketing-system']);
 const VIEW_KEY = 'projects-view';
@@ -48,9 +50,12 @@ export function ProjectFilter({ projects, cardHeading = 2 }: { projects: Project
   const [picked, setPicked] = useState<View | null>(null);
   const view = picked ?? parseView(stored, filters);
   const { filter } = view;
-  const shown = applyFilter(projects, filter);
   const collapsed = filter === ALL && !view.all;
   const columns = useSyncExternalStore(subscribeColumns, columnsNow, columnsOnServer);
+  const filtered = applyFilter(projects, filter);
+  const shown = filter === ALL && columns === 1
+    ? [...filtered.filter((p) => PHONE_PICKS.has(p.slug)), ...filtered.filter((p) => !PHONE_PICKS.has(p.slug))]
+    : filtered;
   const list = useRef<HTMLUListElement>(null);
 
   const change = (next: View) => {
