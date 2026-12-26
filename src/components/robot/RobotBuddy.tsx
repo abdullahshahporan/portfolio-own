@@ -52,6 +52,16 @@ function bubbleWouldCover(toggle: HTMLElement | null) {
   });
 }
 
+/**
+ * Byte keeps quiet while the visitor reads the research (any of it on screen) or has the explainer's transcript open:
+ * no bubble then, and one already showing goes away. A tap still opens the panel, and Byte keeps its idle float.
+ */
+function readingResearch() {
+  if (document.querySelector('.film-transcript[open]')) return true;
+  const r = document.getElementById('research')?.getBoundingClientRect();
+  return r ? r.top < window.innerHeight && r.bottom > 0 : false;
+}
+
 /** The section under the middle of the window (the header's scroll spy uses the same line), for Byte's opening line. */
 const sectionInView = () => {
   const y = window.innerHeight * 0.45;
@@ -139,15 +149,16 @@ function Buddy({ pathname, env }: { pathname: string; env: SceneEnv | null }) {
   }, [open]);
 
   // Now and then, while the panel is closed, a bubble asks for a tap: the first a few seconds after Byte arrives,
-  // then every 18 to 32 s. It waits while the tab is hidden, a field has focus (the contact form) or its spot would
-  // cover a playback bar (on small phones the story's sits level with Byte until the visitor scrolls on).
+  // then every 18 to 32 s. It waits while the tab is hidden, a field has focus (the contact form), the research is on
+  // screen or its transcript open, or its spot would cover a playback bar (on small phones the story's sits level
+  // with Byte until the visitor scrolls on).
   useEffect(() => {
     if (open) return undefined;
     let timer = 0;
     const later = (ms: number, then: () => void) => { timer = window.setTimeout(then, ms); };
     const speak = () => {
       const busy = document.hidden || document.activeElement?.matches(TYPING) || document.querySelector('.site-nav[data-open="true"]');
-      if (busy || bubbleWouldCover(toggle.current)) { later(BUSY_RETRY, speak); return; }
+      if (busy || readingResearch() || bubbleWouldCover(toggle.current)) { later(BUSY_RETRY, speak); return; }
       const t = teasing.current;
       t.last = nextOf(TEASERS.length, t.last);
       t.count += 1;
@@ -157,6 +168,18 @@ function Buddy({ pathname, env }: { pathname: string; env: SceneEnv | null }) {
     later(teasing.current.count === 0 ? FIRST_TEASE : teaseGap(), speak);
     return () => window.clearTimeout(timer);
   }, [open]);
+
+  // A bubble already showing goes when the visitor scrolls into the research or opens the transcript.
+  useEffect(() => {
+    if (!tease) return undefined;
+    const check = () => { if (readingResearch()) setTease(null); };
+    window.addEventListener('scroll', check, { passive: true });
+    document.addEventListener('toggle', check, true);
+    return () => {
+      window.removeEventListener('scroll', check);
+      document.removeEventListener('toggle', check, true);
+    };
+  }, [tease]);
 
   // Times come from the click's own timestamp, which shares performance.now()'s clock (the canvas reads that).
   const say = (text: string, at: number) => {
