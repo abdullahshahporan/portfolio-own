@@ -13,8 +13,9 @@ import { COMPILER_PAGE, RAG_LINE, SHORTCUT_LABEL, shortcutsFor, type ShortcutId 
 import { DANCE, GENERAL, QUIPS, TEASERS, nextJoke, nextOf, pageLine } from './jokes';
 import { burst } from './show';
 
-// Byte, the site guide: a robot button in the bottom-right corner (72 px, 64 px on phones), always on screen. It
-// floats and blinks, and now and then a bubble asks for a tap. A tap puts on a short show (confetti out of the button,
+// Byte, the site guide: a robot button in the bottom-right corner (72 px), always on screen; on phones it is a 44 px
+// button in the header, left of the menu, so it never sits on the page's text or links. It floats and blinks, and
+// now and then a bubble asks for a tap (downward from the header on phones). A tap puts on a short show (confetti out of the button,
 // a shout, a dance) and opens the panel: the character, a line for the section on screen and a few shortcuts; jokes
 // are a secondary action. Poking the character in the panel dances again. The mobile menu sits above Byte.
 // The 3D character loads only when the panel is opened; until then, and without WebGL, an SVG stands in.
@@ -29,16 +30,18 @@ const BUSY_RETRY = 3000;
 const TYPING = 'input, textarea, select, [contenteditable="true"]';
 const teaseGap = () => 18000 + Math.random() * 14000;
 
+const PHONE = '(max-width: 670px)';
+
 /**
  * Whether the bubble would cover a control marked data-byte-avoid (the story's and the film's playback bars). The
- * bubble sits above Byte, or beside it on phones (globals.css, .buddy-tease); this is that spot with some margin.
+ * bubble sits above Byte, or below it on phones, where Byte is in the header (globals.css, .buddy-tease); this is
+ * that spot with some margin.
  */
 function bubbleWouldCover(toggle: HTMLElement | null) {
   if (!toggle) return false;
   const t = toggle.getBoundingClientRect();
-  const beside = window.matchMedia('(max-width: 670px)').matches;
-  const zone = beside
-    ? { left: 0, right: t.left, top: t.top - 24, bottom: t.bottom + 24 }
+  const zone = window.matchMedia(PHONE).matches
+    ? { left: 0, right: window.innerWidth, top: t.bottom, bottom: t.bottom + 110 }
     : { left: t.right - 290, right: t.right, top: t.top - 110, bottom: t.top };
   return [...document.querySelectorAll('[data-byte-avoid]')].some((el) => {
     const r = el.getBoundingClientRect();
@@ -120,8 +123,16 @@ function Buddy({ pathname, env }: { pathname: string; env: SceneEnv | null }) {
       setOpen(false);
       toggle.current?.focus();
     };
+    // Opening the site menu closes the panel, so the two never sit on top of each other (on phones Byte is beside it).
+    const onPointer = (e: PointerEvent) => {
+      if (e.target instanceof Element && e.target.closest('.menu-btn')) setOpen(false);
+    };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+    };
   }, [open]);
 
   // Now and then, while the panel is closed, a bubble asks for a tap: the first a few seconds after Byte arrives,
@@ -132,7 +143,8 @@ function Buddy({ pathname, env }: { pathname: string; env: SceneEnv | null }) {
     let timer = 0;
     const later = (ms: number, then: () => void) => { timer = window.setTimeout(then, ms); };
     const speak = () => {
-      if (document.hidden || document.activeElement?.matches(TYPING) || bubbleWouldCover(toggle.current)) { later(BUSY_RETRY, speak); return; }
+      const busy = document.hidden || document.activeElement?.matches(TYPING) || document.querySelector('.site-nav[data-open="true"]');
+      if (busy || bubbleWouldCover(toggle.current)) { later(BUSY_RETRY, speak); return; }
       const t = teasing.current;
       t.last = nextOf(TEASERS.length, t.last);
       t.count += 1;
@@ -180,7 +192,7 @@ function Buddy({ pathname, env }: { pathname: string; env: SceneEnv | null }) {
       }
       window.dispatchEvent(new Event(PLAY_FILM));
       // On a phone the open panel would cover the film; on wider screens Byte sums it up while it plays.
-      if (window.matchMedia('(max-width: 670px)').matches) setOpen(false);
+      if (window.matchMedia(PHONE).matches) setOpen(false);
       else say(RAG_LINE, at);
       return;
     }

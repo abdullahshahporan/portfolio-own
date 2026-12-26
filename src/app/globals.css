@@ -121,8 +121,8 @@
   --dur-slow: 550ms;
   --dur-dissolve: 700ms;
 }
-/* Byte is a little smaller on phones. Kept beside the tokens: a token set inside a layer loses to this unlayered block. */
-@media (max-width: 480px) { :root { --buddy-size: 64px; } }
+/* On phones Byte is a header button. Kept beside the tokens: a token set inside a layer loses to this unlayered block. */
+@media (max-width: 670px) { :root { --buddy-size: 44px; } }
 @media (max-width: 1000px) { :root { --gutter: max(16px, 5.5vw); } }
 @media (max-width: 670px) { :root { --nav-h: 70px; } }
 /* A short screen on its side (a phone in landscape): a slimmer header, so the story's first screen fits. */
@@ -260,6 +260,8 @@ button { cursor: pointer; }
 .pill:hover, .pill[aria-current="true"] { border-color: var(--accent); background: var(--pill-hover); color: var(--accent); }
 .pill svg { width: 18px; height: 18px; }
 .menu-btn { display: none; width: 44px; height: 44px; place-items: center; border-radius: 50%; color: var(--fg); }
+/* Byte's place in the header row on phones; RobotBuddy draws the button over it. */
+.buddy-spot { display: none; width: var(--buddy-size); height: var(--buddy-size); flex: none; }
 .menu-btn svg { width: 24px; height: 24px; }
 @media (max-width: 1000px) {
   .site-nav { gap: 25px; }
@@ -270,6 +272,7 @@ button { cursor: pointer; }
   .mark { font-size: 2rem; }
   .header-github { display: none; }
   .menu-btn { display: grid; }
+  .buddy-spot { display: block; }
   .header-right { gap: 8px; }
   .pill { font-size: 0.86rem; padding: 0 16px; height: 38px; }
   .pill svg { display: none; }
@@ -891,10 +894,10 @@ a.contact-link:hover .contact-icon { border-color: var(--accent-line); backgroun
   box-shadow: 0 12px 32px var(--shade);
   transition: border-color var(--dur-fast) var(--ease-out), translate var(--dur-fast) var(--ease-out), scale var(--dur-fast) var(--ease-out);
 }
-/* A light runs round the rim, and a soft glow breathes behind it. */
+/* A full ring that is always there, a light running round it, and a soft glow breathing behind. */
 .buddy-toggle::before {
   content: ""; position: absolute; inset: -4px; z-index: -1; border-radius: 50%; pointer-events: none;
-  background: conic-gradient(var(--accent), transparent 26%, var(--accent-strong) 50%, transparent 76%, var(--accent));
+  background: conic-gradient(var(--accent-strong), transparent 24%, transparent 50%, var(--accent) 70%, var(--accent-strong)) var(--accent-line);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), var(--mask) calc(100% - 2px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), var(--mask) calc(100% - 2px));
   animation: buddy-ring 5s linear infinite;
@@ -927,7 +930,7 @@ a.contact-link:hover .contact-icon { border-color: var(--accent-line); backgroun
 .buddy-poster .bp-heart { animation: bp-pulse 2.4s ease-in-out infinite; }
 
 /* The bubble that asks for a tap; its tail points at Byte. It fades itself out as its time ends. Above Byte on wide
-   screens; beside it on phones, where the story's controls sit higher than Byte and the bubble would cover them. */
+   screens; on phones it drops down from the header. */
 .buddy-tease {
   position: absolute; right: 2px; bottom: calc(100% + 16px); width: max-content; max-width: min(260px, calc(100vw - 40px));
   padding: 9px 14px; border-radius: 14px; border: 1px solid var(--accent-line);
@@ -941,10 +944,25 @@ a.contact-link:hover .contact-icon { border-color: var(--accent-line); backgroun
   background: var(--surface-glass-strong); border: solid var(--accent-line); border-width: 0 1px 1px 0;
   clip-path: polygon(100% 0, 100% 100%, 0 100%); transform: rotate(45deg);
 }
+/* Phones: Byte is a round button in the header, left of the menu (44 px plus the header's 8 px gap), and follows the
+   header as it tightens on scroll. Its panel and bubble open downward, right-aligned under the header, and the
+   confetti falls instead of rising. */
 @media (max-width: 670px) {
-  .buddy-tease { right: calc(100% + 14px); bottom: 50%; translate: 0 50%; max-width: calc(100vw - var(--buddy-size) - 50px); transform-origin: 100% 50%; }
-  .buddy-tease::after { right: -7px; bottom: calc(50% - 6px); transform: rotate(-45deg); }
+  .buddy {
+    top: calc((var(--nav-h) - var(--buddy-size)) / 2); bottom: auto; left: var(--gutter); right: var(--gutter);
+    gap: 18px; align-content: start; transition: translate var(--dur) var(--ease-out);
+  }
+  :root:has(.site-header[data-scrolled="true"]) .buddy { translate: 0 calc(var(--nav-h) * -0.115); }
+  .buddy-dock { order: -1; margin-right: 52px; }
+  .buddy-toggle { box-shadow: none; }
+  .buddy-toggle::after { inset: -8px; }
+  .buddy-panel { transform-origin: top right; max-height: calc(100svh - var(--nav-h) - 24px); overflow-y: auto; }
+  .buddy-tease { top: calc(100% + 14px); bottom: auto; right: -52px; max-width: calc(100vw - 2 * var(--gutter)); transform-origin: 100% 0; }
+  .buddy-tease::after { top: -7px; bottom: auto; right: calc(52px + var(--buddy-size) / 2 - 6px); transform: rotate(-135deg); }
+  .buddy-confetti { --burst-turn: -110deg; }
 }
+/* The bubble steps aside while the site menu is open. */
+:root:has(.site-nav[data-open="true"]) .buddy-tease { display: none; }
 
 /* The tap's show: confetti out of the button, a shout over the character, a dance. */
 .buddy-confetti { position: absolute; left: 50%; top: 50%; pointer-events: none; }
@@ -1018,9 +1036,9 @@ a.contact-link:hover .contact-icon { border-color: var(--accent-line); backgroun
   100% { opacity: 0; transform: translateY(-6px) scale(0.98); }
 }
 @keyframes buddy-confetti {
-  0% { opacity: 1; transform: rotate(var(--a)) translateX(0) rotate(0deg) scale(0.5); }
+  0% { opacity: 1; transform: rotate(calc(var(--a) + var(--burst-turn, 0deg))) translateX(0) rotate(0deg) scale(0.5); }
   75% { opacity: 1; }
-  100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) rotate(var(--s)) scale(1); }
+  100% { opacity: 0; transform: rotate(calc(var(--a) + var(--burst-turn, 0deg))) translateX(var(--d)) rotate(var(--s)) scale(1); }
 }
 @keyframes buddy-quip {
   0% { opacity: 0; transform: scale(0.4) rotate(-14deg); }

@@ -103,6 +103,8 @@ export function Header() {
             <MailIcon />
             {contactLink.label}
           </SectionLink>
+          {/* On phones Byte, the site guide, sits here: RobotBuddy draws its button over this space. */}
+          <span className="buddy-spot" aria-hidden="true" />
           <button
             ref={button}
             type="button"
