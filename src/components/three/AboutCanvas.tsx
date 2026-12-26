@@ -1,16 +1,15 @@
 'use client';
 
 import { useFrame } from '@react-three/fiber';
-import { Edges, Line, RoundedBox, Sparkles } from '@react-three/drei';
-import { useMemo, useRef } from 'react';
+import { Edges, RoundedBox, Sparkles } from '@react-three/drei';
+import { useRef } from 'react';
 import * as THREE from 'three';
 import type { SceneProps } from './LazyScene';
 import { C, Glass, SceneCanvas, tick } from './sceneKit';
 
-// Shapes that orbit the portrait. The canvas sits behind the photo, so everything lives near the edges:
-// a glass cube, a steel torus, a wire tetrahedron, a stack of layers, and an orbit with a travelling node.
-
-const ORBIT = { rx: 2.35, ry: 0.52, tilt: -0.32 };
+// Shapes around the portrait. The canvas sits behind the photo, so everything lives in the corners, outside the
+// portrait's ring (drawn in CSS, so it stays a true circle): a glass cube, a steel torus, a wire tetrahedron and a
+// stack of layers.
 
 function Shapes({ reduced, pointer }: Pick<SceneProps, 'reduced' | 'pointer'>) {
   const root = useRef<THREE.Group>(null);
@@ -18,16 +17,7 @@ function Shapes({ reduced, pointer }: Pick<SceneProps, 'reduced' | 'pointer'>) {
   const torus = useRef<THREE.Mesh>(null);
   const tetra = useRef<THREE.Mesh>(null);
   const layers = useRef<(THREE.Group | null)[]>([]);
-  const nodes = useRef<(THREE.Mesh | null)[]>([]);
   const state = useRef({ t: 1.2, yaw: 0, pitch: 0 });
-
-  const orbit = useMemo(
-    () => Array.from({ length: 97 }, (_, i) => {
-      const a = (i / 96) * Math.PI * 2;
-      return new THREE.Vector3(Math.cos(a) * ORBIT.rx, Math.sin(a) * ORBIT.ry, 0);
-    }),
-    [],
-  );
 
   useFrame((_, dt) => {
     const s = state.current;
@@ -40,11 +30,6 @@ function Shapes({ reduced, pointer }: Pick<SceneProps, 'reduced' | 'pointer'>) {
       if (!g) return;
       g.position.y = (i - 1) * 0.2 + Math.sin(t * 1.4 + i * 0.9) * 0.035;
       g.rotation.y = 0.5 + Math.sin(t * 0.6 + i) * 0.12;
-    });
-    nodes.current.forEach((m, i) => {
-      if (!m) return;
-      const a = t * 0.55 + i * Math.PI;
-      m.position.set(Math.cos(a) * ORBIT.rx, Math.sin(a) * ORBIT.ry, 0);
     });
     const [px, py] = pointer.current ?? [0, 0];
     const k = 1 - Math.exp(-4 * Math.min(dt, 0.05));
@@ -80,16 +65,6 @@ function Shapes({ reduced, pointer }: Pick<SceneProps, 'reduced' | 'pointer'>) {
               <meshBasicMaterial color={C.accent} toneMapped={false} />
             </mesh>
           </group>
-        ))}
-      </group>
-
-      <group rotation={[0, 0, ORBIT.tilt]}>
-        <Line points={orbit} color={C.accent} lineWidth={1} transparent opacity={0.45} />
-        {[0, 1].map((i) => (
-          <mesh key={i} ref={(m) => { nodes.current[i] = m; }}>
-            <sphereGeometry args={[i ? 0.05 : 0.08, 16, 16]} />
-            <meshBasicMaterial color={i ? C.platinum : C.accent} toneMapped={false} />
-          </mesh>
         ))}
       </group>
 

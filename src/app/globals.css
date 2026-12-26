@@ -880,9 +880,21 @@ a.contact-link:hover .contact-icon { border-color: var(--accent-line); backgroun
   background: var(--surface-glass-strong); border: 1px solid var(--line-strong); border-radius: 8px; padding: 3px 9px;
   transform: translateY(-50%); pointer-events: none;
 }
+/* The portrait: a circle inside a full ring with an even gap all round, and one warm dot travelling the ring every
+   28 seconds. Plain CSS in screen space, so the circle is true at any size, with or without the 3D shapes behind. */
 .portrait-stage { position: relative; display: grid; place-items: center; width: 100%; max-width: 520px; aspect-ratio: 1 / 1; margin-inline: auto; }
 .portrait-stage > .scene-about { position: absolute; inset: 0; background: none; }
-.portrait-stage > .portrait { position: relative; z-index: 1; width: 72%; }
+.portrait-stage > .portrait { position: relative; z-index: 1; width: 72%; aspect-ratio: 1; border-radius: 50%; }
+.portrait-stage > .portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 55% 26%; scale: 1.2; transform-origin: 55% 26%; }
+.portrait-stage::before, .portrait-stage::after { content: ""; position: absolute; z-index: 2; border-radius: 50%; pointer-events: none; }
+.portrait-stage::before { inset: 9%; border: 1px solid var(--accent-line); }
+.portrait-stage::after {
+  inset: calc(9% - 4px);
+  background:
+    radial-gradient(circle 4px at 50% 4.5px, var(--accent) 96%, transparent),
+    radial-gradient(circle 12px at 50% 4.5px, var(--glow-accent-strong), transparent);
+  animation: ring-spin 28s linear infinite;
+}
 
 /* ── Byte, the site guide: a robot button that floats, blinks and now and then asks for a tap; a panel when opened ── */
 .buddy {
@@ -1028,6 +1040,7 @@ a.contact-link:hover .contact-icon { border-color: var(--accent-line); backgroun
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fade-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes buddy-ring { to { transform: rotate(1turn); } }
+@keyframes ring-spin { to { transform: rotate(1turn); } }
 @keyframes buddy-glow { 0%, 100% { opacity: 0.4; transform: scale(0.94); } 50% { opacity: 1; transform: scale(1.06); } }
 @keyframes buddy-float { 0%, 100% { transform: translateY(1px); } 50% { transform: translateY(-3px); } }
 @keyframes buddy-wiggle { 0%, 100% { transform: none; } 20% { transform: rotate(-12deg) scale(1.06); } 45% { transform: rotate(10deg); } 70% { transform: rotate(-6deg); } }
