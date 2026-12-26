@@ -2,11 +2,11 @@
 
 import Image from 'next/image';
 import {
-  useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore,
+  useCallback, useEffect, useId, useLayoutEffect, useRef, useState,
   type CSSProperties, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode,
 } from 'react';
 import { useMotionPref } from '@/components/layout/MotionPreference';
-import { ChevronIcon, CloseIcon, PauseIcon, PlayIcon, ReplayIcon } from '@/components/ui/Icons';
+import { ChevronIcon, CloseIcon, PauseIcon, PlayIcon } from '@/components/ui/Icons';
 import { usePageVisible } from '@/components/ui/usePageVisible';
 import { STORY_SECONDS, chapterSeconds, chapterStarts, chapters } from '@/data/journey';
 import { cinematography, coverRect } from '@/lib/cinema';
@@ -19,21 +19,8 @@ const AUTOPLAY_DELAY = 700;
 const TEXT_FADE = 0.3;
 /** A sideways swipe of at least this many pixels changes the chapter. */
 const SWIPE = 48;
-/** A pause pressed by the visitor lasts for the tab (reloads included), so the story never starts again by itself. */
-const PAUSE_KEY = 'story-paused';
 const vars = (v: Record<string, string | number>) => v as CSSProperties;
 const two = (n: number) => String(n).padStart(2, '0');
-
-const subscribeNever = () => () => {};
-const pausedBefore = () => {
-  try { return sessionStorage.getItem(PAUSE_KEY) === '1'; } catch { return false; }
-};
-const rememberPause = (paused: boolean) => {
-  try {
-    if (paused) sessionStorage.setItem(PAUSE_KEY, '1');
-    else sessionStorage.removeItem(PAUSE_KEY);
-  } catch { /* storage blocked: the choice lasts for this page view */ }
-};
 
 type Shot = { current: number; previous: number };
 
@@ -41,20 +28,20 @@ type Shot = { current: number; previous: number };
 // drifts in a slow push-in and keeps moving while it dissolves into the next; a light layer is drawn over the art;
 // each title rises line by line and fades before the next. The way on to the work ("View work", "See the research")
 // stays in one place through every chapter, outside the words that fade.
-// It plays by itself and loops (the button offers Pause from the first frame), and holds still:
+// It plays by itself on every screen and loops (the button offers Pause from the first frame), and holds still:
 // - while it is mostly scrolled away, the tab is hidden or the chapter list is open;
-// - while the pointer rests on the text, or keyboard focus is on a link in it, so nothing moves under the reader
-//   (a small note says so);
-// - after Pause or Escape, until Play. That pause is remembered for the tab, through reloads.
+// - while keyboard focus is on a link in its text, so the link does not vanish under the reader (a note says so);
+// - after Pause or Escape, until Play. A reload or a new visit starts it again.
+// A mouse resting on the words does not hold it.
 // Controls: "03 / 08 Khulna" opens the list of chapters; a line per chapter, filling as it plays, jumps there; a
 // sideways swipe on the picture moves one chapter; the round Pause button's ring fills with the current chapter.
-// Picking a chapter never changes playing or paused. Under reduced motion it waits for Play and stops at the end.
+// Picking a chapter never changes playing or paused. Under reduced motion it still moves on by itself, as plain
+// cuts with no push-in and no light (the stylesheet stills the rest).
 // The name and the sentence stay in the accessibility tree while the chapters run; scenes 1 to 7 load once
 // playback starts or a chapter is picked.
 export function StoryPlayer({ intro }: { intro: ReactNode }) {
   const { reduced } = useMotionPref();
   const pageVisible = usePageVisible();
-  const pausedEarlier = useSyncExternalStore(subscribeNever, pausedBefore, () => false);
   const sheetId = useId();
   const [shot, setShot] = useState<Shot>({ current: 0, previous: -1 });
   // The visitor's own Play or Pause in this page view; null means automatic.
@@ -62,9 +49,7 @@ export function StoryPlayer({ intro }: { intro: ReactNode }) {
   const [autoReady, setAutoReady] = useState(false);
   const [onScreen, setOnScreen] = useState(false);
   const [focusHeld, setFocusHeld] = useState(false);
-  const [hoverHeld, setHoverHeld] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [ended, setEnded] = useState(false);
   const [primed, setPrimed] = useState(false);
 
   const root = useRef<HTMLElement>(null);
@@ -79,12 +64,10 @@ export function StoryPlayer({ intro }: { intro: ReactNode }) {
   const art = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
 
   const chapter = shot.current;
-  const wants = choice ?? (!reduced && !pausedEarlier);
   /** Running as far as the visitor is concerned (also while autoplay waits to start): the button offers Pause. */
-  const active = wants && !ended;
-  const reading = focusHeld || hoverHeld;
-  const playing = active && (choice === true || autoReady) && onScreen && pageVisible && !reading && !sheetOpen;
-  const held = active && onScreen && pageVisible && reading && !sheetOpen;
+  const active = choice ?? true;
+  const playing = active && (choice === true || autoReady) && onScreen && pageVisible && !focusHeld && !sheetOpen;
+  const held = active && onScreen && pageVisible && focusHeld && !sheetOpen;
   const away = chapter > 0;
 
   /** Move the story to `t` seconds: the progress lines, the ring and the text fade directly, the chapter through state. */
@@ -117,25 +100,10 @@ export function StoryPlayer({ intro }: { intro: ReactNode }) {
     canvas?.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
   }, []);
 
-  const pause = () => {
-    setChoice(false);
-    rememberPause(true);
-  };
-
-  const toggle = () => {
-    if (active) {
-      pause();
-      return;
-    }
-    if (ended || time.current >= STORY_SECONDS - 0.05) show(0);
-    setEnded(false);
-    setChoice(true);
-    rememberPause(false);
-  };
+  const toggle = () => setChoice(!active);
 
   /** Jump to a chapter and carry on as before, playing or paused. */
   const choose = (i: number) => {
-    setEnded(false);
     setPrimed(true);
     show(chapterStarts[i]);
   };
@@ -148,7 +116,7 @@ export function StoryPlayer({ intro }: { intro: ReactNode }) {
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key !== 'Escape') return;
     if (sheetOpen) closeSheet(true);
-    else if (active) pause();
+    else if (active) setChoice(false);
   };
 
   // A sideways swipe on the picture or the words moves one chapter, looping round; an upward or downward one is
@@ -184,7 +152,7 @@ export function StoryPlayer({ intro }: { intro: ReactNode }) {
     return () => document.removeEventListener('pointerdown', onPointer);
   }, [sheetOpen]);
 
-  // Playback: one animation frame loop, only while playing. It loops back to the intro, except under reduced motion.
+  // Playback: one animation frame loop, only while playing. At the end it loops back to the intro.
   useEffect(() => {
     if (!playing) return undefined;
     const ctx = specks.current?.getContext('2d') ?? null;
@@ -195,14 +163,7 @@ export function StoryPlayer({ intro }: { intro: ReactNode }) {
         setPrimed(true);
       } else {
         let t = time.current + Math.min(0.1, (ts - prev) / 1000);
-        if (t >= STORY_SECONDS) {
-          if (reduced) {
-            show(STORY_SECONDS);
-            setEnded(true);
-            return;
-          }
-          t -= STORY_SECONDS;
-        }
+        if (t >= STORY_SECONDS) t -= STORY_SECONDS;
         if (ctx && !reduced) {
           ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
           const a = art.current;
@@ -247,17 +208,15 @@ export function StoryPlayer({ intro }: { intro: ReactNode }) {
     measure();
   }, [chapter, primed, measure]);
 
-  // The text holds the story while someone reads it: the mouse rests on it, or keyboard focus is on its links.
+  // Keyboard focus on a link in the text holds the story, so the link stays put while it is focused.
   const holdProps = {
     onFocus: (e: FocusEvent<HTMLElement>) => { if (e.target.matches(':focus-visible')) setFocusHeld(true); },
     onBlur: (e: FocusEvent<HTMLElement>) => {
       if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) setFocusHeld(false);
     },
-    onPointerEnter: (e: PointerEvent<HTMLElement>) => { if (e.pointerType === 'mouse') setHoverHeld(true); },
-    onPointerLeave: () => setHoverHeld(false),
   };
 
-  const label = active ? 'Pause story' : ended ? 'Replay story' : 'Play story';
+  const label = active ? 'Pause story' : 'Play story';
   const current = chapters[chapter];
   const frameState = (i: number) => (i === chapter ? 'active' : i === shot.previous ? 'leaving' : 'idle');
 
@@ -372,7 +331,7 @@ export function StoryPlayer({ intro }: { intro: ReactNode }) {
                 <circle className="story-ring-track" cx="24" cy="24" r="21.5" />
                 <circle ref={ring} className="story-ring-fill" cx="24" cy="24" r="21.5" pathLength={1} />
               </svg>
-              {active ? <PauseIcon /> : ended ? <ReplayIcon /> : <PlayIcon />}
+              {active ? <PauseIcon /> : <PlayIcon />}
             </button>
 
             {sheetOpen && (
