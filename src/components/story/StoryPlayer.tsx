@@ -156,16 +156,33 @@ export function StoryPlayer({ intro }: { intro: ReactNode }) {
     return () => clearTimeout(timer);
   }, []);
 
-  // The chapter list: focus goes to the current chapter; a press outside it closes it.
+  // The chapter list: focus goes to the current chapter; a press outside it closes it. It is only as tall as the
+  // room between the fixed header and the controls, so its top is never under the header (it scrolls inside). The
+  // page scrolling on by more than a little closes it, before it can slide up under the header.
   useEffect(() => {
     if (!sheetOpen) return undefined;
-    sheet.current?.querySelector<HTMLButtonElement>('[aria-current="step"]')?.focus();
+    const el = sheet.current;
+    if (el) {
+      const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 0;
+      el.style.maxHeight = `${Math.max(140, el.getBoundingClientRect().bottom - header - 10)}px`;
+    }
+    el?.querySelector<HTMLButtonElement>('[aria-current="step"]')?.focus({ preventScroll: true });
     const onPointer = (event: globalThis.PointerEvent) => {
       const target = event.target as Node;
       if (!sheet.current?.contains(target) && !chapterButton.current?.contains(target)) setSheetOpen(false);
     };
+    const from = window.scrollY;
+    const onScroll = () => {
+      if (Math.abs(window.scrollY - from) < 48) return;
+      setSheetOpen(false);
+      chapterButton.current?.focus({ preventScroll: true });
+    };
     document.addEventListener('pointerdown', onPointer);
-    return () => document.removeEventListener('pointerdown', onPointer);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      window.removeEventListener('scroll', onScroll);
+    };
   }, [sheetOpen]);
 
   // Playback: one animation frame loop, only while playing. At the end it loops back to the intro.
