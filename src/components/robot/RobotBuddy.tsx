@@ -6,8 +6,8 @@ import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, 
 import { useMotionPref } from '@/components/layout/MotionPreference';
 import { CanvasBoundary, useIdleEnv, type SceneEnv } from '@/components/three/gate';
 import type { RobotMood } from '@/components/three/RobotCanvas';
-import { CloseIcon } from '@/components/ui/Icons';
-import { sections } from '@/data/site';
+import { CloseIcon, PhoneIcon, WhatsAppIcon } from '@/components/ui/Icons';
+import { sections, site } from '@/data/site';
 import { PLAY_FILM } from '@/lib/events';
 import { COMPILER_PAGE, RAG_LINE, SHORTCUT_LABEL, shortcutsFor, type ShortcutId } from './guide';
 import { DANCE, GENERAL, QUIPS, TEASERS, nextJoke, nextOf, pageLine } from './jokes';
@@ -16,8 +16,9 @@ import { burst } from './show';
 // Byte, the site guide: a robot button in the bottom-right corner (72 px), always on screen; on phones it is a 44 px
 // button in the header, left of the menu, so it never sits on the page's text or links. It floats and blinks, and
 // now and then a bubble asks for a tap (downward from the header on phones). A tap puts on a short show (confetti out of the button,
-// a shout, a dance) and opens the panel: the character, a line for the section on screen and a few shortcuts; jokes
-// are a secondary action. Poking the character in the panel dances again. The mobile menu sits above Byte.
+// a shout, a dance) and opens the panel, whose rows come in one after another: the character, a line for the section
+// on screen, Call and WhatsApp buttons with the owner's number, and a few shortcuts; jokes are a secondary action.
+// Poking the character in the panel dances again. The mobile menu sits above Byte.
 // The 3D character loads only when the panel is opened; until then, and without WebGL, an SVG stands in.
 // Under reduced motion it keeps still: no float, confetti, shout or dance.
 
@@ -31,6 +32,8 @@ const TYPING = 'input, textarea, select, [contenteditable="true"]';
 const teaseGap = () => 18000 + Math.random() * 14000;
 
 const PHONE = '(max-width: 670px)';
+const CALL = `tel:${site.phone}`;
+const WHATSAPP = `https://wa.me/${site.phone.replace(/\D/g, '')}?text=${encodeURIComponent('Hi Abdullah, I found you through your portfolio.')}`;
 
 /**
  * Whether the bubble would cover a control marked data-byte-avoid (the story's and the film's playback bars). The
@@ -249,6 +252,13 @@ function Buddy({ pathname, env }: { pathname: string; env: SceneEnv | null }) {
             </div>
           </div>
           <p role="status" className="buddy-line">{line}</p>
+          <div className="buddy-contact">
+            <p className="buddy-contact-label">Talk to Abdullah: <span className="buddy-number">{site.phoneDisplay}</span></p>
+            <div className="buddy-contact-row">
+              <a className="btn btn-primary buddy-call" href={CALL}><PhoneIcon />Call</a>
+              <a className="btn btn-ghost buddy-wa" href={WHATSAPP} target="_blank" rel="noreferrer"><WhatsAppIcon />WhatsApp</a>
+            </div>
+          </div>
           <div className="buddy-actions">
             {shortcutsFor(pathname).map((id) => (
               <button key={id} type="button" className="btn btn-ghost buddy-btn" onClick={(e) => run(id, e.timeStamp)}>{SHORTCUT_LABEL[id]}</button>

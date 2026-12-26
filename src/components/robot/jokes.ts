@@ -41,6 +41,8 @@ export const TEASERS = [
   'Hello, world! Tap me.',
   'One tap. Zero bugs. Probably.',
   'My dance moves are O(1). Tap!',
+  'Want to call Abdullah? Tap!',
+  'WhatsApp Abdullah? Tap me.',
 ];
 
 export const QUIPS = ['Ta-da!', 'Beep boop!', 'You rang?', 'Hello, world!', 'Wheee!', 'Boot complete!', 'Dance mode: on', 'sudo dance'];

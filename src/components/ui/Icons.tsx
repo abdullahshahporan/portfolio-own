@@ -19,6 +19,16 @@ export const MailIcon = (p: P) => (
 export const PinIcon = (p: P) => (
   <svg {...base(p)}><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
 );
+// A handset (the Feather/Lucide phone outline).
+const HANDSET = 'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z';
+export const PhoneIcon = (p: P) => <svg {...base(p)}><path d={HANDSET} /></svg>;
+/** A chat bubble with a handset in it, for WhatsApp, drawn in the same outline style as the other icons. */
+export const WhatsAppIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+    <path d={HANDSET} transform="translate(7.4 7.4) scale(0.38)" strokeWidth={3.6} />
+  </svg>
+);
 export const MenuIcon = (p: P) => <svg {...base(p)}><path d="M4 7h16M4 12h16M4 17h16" /></svg>;
 export const CloseIcon = (p: P) => <svg {...base(p)}><path d="M6 6l12 12M18 6 6 18" /></svg>;
 export const ChevronIcon = (p: P) => <svg {...base(p)}><path d="m6 9 6 6 6-6" /></svg>;

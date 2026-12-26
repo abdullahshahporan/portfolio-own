@@ -15,6 +15,9 @@ export const site = {
   github: 'https://github.com/abdullahshahporan',
   githubUser: 'abdullahshahporan',
   linkedin: 'https://www.linkedin.com/in/abdullah-md-shahporan-39b438245/',
+  // The owner's mobile number, given by the owner for Byte's Call and WhatsApp buttons (Dec 2026).
+  phone: '+8801759223522',
+  phoneDisplay: '+880 1759-223522',
   // No CV has been supplied, so no download link is rendered anywhere.
   resume: null as string | null,
   // The department system and the RAG research, in one sentence, from the cinematic kit.

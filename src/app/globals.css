@@ -1021,6 +1021,23 @@ a.contact-link:hover .contact-icon { border-color: var(--accent-line); backgroun
 .buddy-name { font-weight: 700; font-size: 1.15rem; line-height: 1.2; }
 .buddy-line { font-size: 0.9375rem; line-height: 1.5; min-height: 3em; }
 .buddy-actions { display: grid; gap: 8px; }
+/* The panel's rows come in one after another as it opens; the Call and WhatsApp buttons pop up last, and the
+   handset rings once (and again on hover). Backwards fill only, so the buttons' own press effect still works. */
+.buddy-panel > * { animation: buddy-row 460ms var(--ease-out) backwards; }
+.buddy-panel > :nth-child(2) { animation-delay: 70ms; }
+.buddy-panel > :nth-child(3) { animation-delay: 140ms; }
+.buddy-panel > :nth-child(4) { animation-delay: 210ms; }
+.buddy-panel > :nth-child(5) { animation-delay: 280ms; }
+.buddy-contact { display: grid; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-3); }
+.buddy-contact-label { font-size: 0.875rem; color: var(--fg-muted); }
+.buddy-number { color: var(--fg); font-weight: 700; white-space: nowrap; }
+.buddy-contact-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.buddy-contact-row .btn { min-height: 44px; padding: 0 12px; gap: 8px; font-size: 0.9375rem; animation: buddy-btn-pop 560ms var(--ease-out) 200ms backwards; }
+.buddy-contact-row .buddy-wa { animation-delay: 270ms; }
+.buddy-call svg { transform-origin: 50% 60%; animation: phone-ring 900ms ease-in-out 700ms; }
+.buddy-call:hover svg { animation: phone-ring 700ms ease-in-out; }
+.buddy-wa:hover svg { transform: rotate(-10deg) scale(1.12); }
+.buddy-contact-row svg { transition: transform var(--dur) var(--ease-out); }
 .buddy-btn { justify-content: flex-start; min-height: 44px; font-size: 0.95rem; }
 .buddy-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 @media print { .buddy { display: none; } }
@@ -1043,6 +1060,14 @@ a.contact-link:hover .contact-icon { border-color: var(--accent-line); backgroun
 @keyframes fade-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes buddy-ring { to { transform: rotate(1turn); } }
 @keyframes ring-spin { to { transform: rotate(1turn); } }
+@keyframes buddy-row { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes buddy-btn-pop { 0% { opacity: 0; transform: translateY(10px) scale(0.85); } 60% { opacity: 1; transform: translateY(-2px) scale(1.04); } 100% { opacity: 1; transform: none; } }
+@keyframes phone-ring {
+  0%, 100% { transform: none; }
+  12%, 36%, 60% { transform: rotate(-16deg); }
+  24%, 48%, 72% { transform: rotate(14deg); }
+  84% { transform: rotate(-4deg); }
+}
 @keyframes buddy-glow { 0%, 100% { opacity: 0.4; transform: scale(0.94); } 50% { opacity: 1; transform: scale(1.06); } }
 @keyframes buddy-float { 0%, 100% { transform: translateY(1px); } 50% { transform: translateY(-3px); } }
 @keyframes buddy-wiggle { 0%, 100% { transform: none; } 20% { transform: rotate(-12deg) scale(1.06); } 45% { transform: rotate(10deg); } 70% { transform: rotate(-6deg); } }
