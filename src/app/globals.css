@@ -992,8 +992,10 @@ a.contact-link:hover .contact-icon { border-color: var(--accent-line); backgroun
 .buddy-confetti i:nth-child(4n + 2) { background: var(--accent-strong); }
 .buddy-confetti i:nth-child(4n + 3) { background: var(--steel-soft); width: 6px; border-radius: 50%; }
 .buddy-confetti i:nth-child(4n + 4) { background: var(--warn); }
+/* Rows keep their full height (max-content): when the panel is capped on a short phone it scrolls, rather than the
+   grid squeezing Byte's line down to its minimum under the next row. */
 .buddy-panel {
-  width: min(100%, 320px); display: grid; gap: 14px; padding: 16px; border-radius: 16px;
+  width: min(100%, 320px); display: grid; grid-auto-rows: max-content; gap: 14px; padding: 16px; border-radius: 16px;
   border: 1px solid var(--accent-line); background: var(--surface-glass-strong); backdrop-filter: blur(14px);
   box-shadow: 0 24px 60px var(--shade); transform-origin: bottom right;
   animation: buddy-pop 420ms var(--ease-out) both;
