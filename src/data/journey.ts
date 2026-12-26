@@ -3,8 +3,8 @@
 // years, GPAs and the scholarship), this repository's earlier src/data/portfolioData.js (KUET, the BCF 2026
 // Hackathon and both media roles) and each linked repository's README. Unknown dates stay out, and a repository is
 // a project link, never a placement or an award.
-// The chapter art is AI-generated concept illustration from the cinematic kit. The page labels it as such; it is
-// never presented as a photograph of a real place or event.
+// The chapter art is AI-generated concept illustration from the cinematic kit. The owner chose not to label it on
+// the page (Dec 2026); no text on the site calls it a photograph of a real place or event.
 
 /** The intro holds longest, so the name and its sentence can be read. The whole story stays under 40 seconds. */
 export const INTRO_SECONDS = 6;

@@ -649,12 +649,21 @@ button { cursor: pointer; }
 .contact-form { display: grid; gap: 20px; padding: clamp(22px, 3vw, 34px); }
 .contact-form h3 { font-size: 1.35rem; letter-spacing: -0.03em; }
 @media (max-width: 900px) { .contact-grid { grid-template-columns: 100%; } }
-.foot-meta { display: grid; gap: 20px; padding-block: 26px 40px; border-top: 1px solid var(--line); }
+.foot-meta { display: grid; gap: 8px 20px; padding-block: 26px 40px; border-top: 1px solid var(--line); }
 .foot-meta nav ul { display: flex; flex-wrap: wrap; gap: 4px 24px; }
-.foot-meta nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--fg-muted); transition: color var(--dur-fast) var(--ease-out); }
+.foot-meta nav a {
+  position: relative; display: inline-flex; align-items: center; min-height: 44px; color: var(--fg-muted);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+/* The header's underline, drawn in from the left on hover. */
+.foot-meta nav a::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 9px; height: 1px; background: currentColor;
+  transform: scaleX(0); transform-origin: left; transition: transform var(--dur) var(--ease-out);
+}
 .foot-meta nav a:hover { color: var(--accent); }
-.foot-credits { display: grid; gap: 4px; }
-@media (min-width: 900px) { .foot-meta { grid-template-columns: minmax(0, 1fr) auto; align-items: start; } }
+.foot-meta nav a:hover::after { transform: scaleX(1); }
+.foot-copy { line-height: 1.5; }
+@media (min-width: 900px) { .foot-meta { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } }
 
 /* ── Toolkit (About): a group lifts and warms from the top when pointed at; each tool lifts on its own ── */
 /* Entrance: the groups close in from both sides each time they are scrolled to and part again as they leave
