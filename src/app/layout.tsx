@@ -3,8 +3,10 @@ import localFont from 'next/font/local';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { MotionPreference } from '@/components/layout/MotionPreference';
+import { SmoothScroll } from '@/components/layout/SmoothScroll';
 import { RobotBuddy } from '@/components/robot/RobotBuddy';
 import { site } from '@/data/site';
+import 'lenis/dist/lenis.css';
 import './globals.css';
 import './demo.css';
 import './film.css';
@@ -78,6 +80,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           <main id="main" tabIndex={-1} className="site-main outline-none">{children}</main>
           <Footer />
           <RobotBuddy />
+          <SmoothScroll />
         </MotionPreference>
       </body>
     </html>
