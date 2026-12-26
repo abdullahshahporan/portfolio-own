@@ -256,21 +256,29 @@
 .film-end .btn { min-height: 44px; }
 .film-part-short { display: none; }
 .film-transcript { padding-top: 6px; border-top: 1px solid var(--line); }
-/* The way in is always lit: an accent pill, with a ring going out from it while it is closed. */
+/* The way in always draws the eye: a solid accent pill, a soft glow behind it that keeps brightening and dimming,
+   and a ring going out from it. Reduced motion keeps the solid pill and the glow at rest. */
 .film-transcript summary {
-  position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; padding: 0 16px 0 18px;
-  border-radius: 100px; border: 1px solid var(--accent-line); background: var(--accent-wash); color: var(--accent);
-  cursor: pointer; list-style: none; font-size: 0.92rem;
-  transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 10px; min-height: 52px; margin-top: 10px;
+  padding: 0 20px 0 22px; border-radius: 100px; background: var(--accent); color: var(--accent-ink);
+  cursor: pointer; list-style: none; font-size: 1rem; font-weight: 700;
+  transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
 .film-transcript summary::-webkit-details-marker { display: none; }
-.film-transcript summary::after {
-  content: ""; position: absolute; inset: -1px; border-radius: inherit; border: 1px solid var(--accent); opacity: 0; pointer-events: none;
+.film-transcript summary::before {
+  content: ""; position: absolute; inset: -20px -26px; z-index: -1; border-radius: 100px; pointer-events: none;
+  background: radial-gradient(closest-side, var(--accent-line), var(--glow-accent-strong) 55%, transparent);
+  opacity: 0.8; animation: ft-breathe 1.8s ease-in-out infinite alternate;
 }
-.film-transcript:not([open]) summary::after { animation: ft-ping 2.4s var(--ease-out) 1s infinite; }
-.film-transcript summary svg { width: 16px; height: 16px; flex: none; transition: transform var(--dur) var(--ease-out); }
-.film-transcript[open] summary svg { transform: rotate(180deg); }
-.film-transcript summary:hover { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.film-transcript summary::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; border: 2px solid var(--accent); opacity: 0; pointer-events: none;
+  animation: ft-ping 2s var(--ease-out) 0.6s infinite;
+}
+.film-transcript summary svg { width: 19px; height: 19px; flex: none; }
+.film-transcript summary .ft-chevron { width: 17px; height: 17px; transition: transform var(--dur) var(--ease-out); }
+.film-transcript[open] summary .ft-chevron { transform: rotate(180deg); }
+.film-transcript summary:hover { background: var(--accent-strong); transform: translateY(-1px); }
+.film-transcript summary:active { transform: scale(0.98); }
 .ft-hint { margin-top: 12px; font-size: 0.875rem; color: var(--fg-muted); animation: ft-step 420ms var(--ease-out) both; }
 /* Opened: three cards, one per part, in the part's colour (retrieve, poison, filter). The animations start when the
    details open, since that is when its content is first drawn; reduced motion shows them at rest. */
@@ -423,6 +431,7 @@ li[data-on="true"] > .ft-step::after { animation: ft-ring 1.6s var(--ease-out) i
 @keyframes ft-rise { from { opacity: 0; transform: translateY(22px) scale(0.98); } to { opacity: 1; transform: none; } }
 @keyframes ft-step { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
 @keyframes ft-ping { from { opacity: 0.9; transform: none; } to { opacity: 0; transform: scale(1.12, 1.5); } }
+@keyframes ft-breathe { from { opacity: 0.25; transform: scale(0.94); } to { opacity: 1; transform: scale(1.04); } }
 @keyframes ft-ring { from { opacity: 0.9; transform: scale(0.9); } to { opacity: 0; transform: scale(1.7); } }
 @keyframes ft-draw { from { transform: scaleY(0); } to { transform: none; } }
 @keyframes fs-title { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }

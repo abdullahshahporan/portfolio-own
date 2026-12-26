@@ -32,6 +32,9 @@ export const WhatsAppIcon = (p: P) => (
 export const MenuIcon = (p: P) => <svg {...base(p)}><path d="M4 7h16M4 12h16M4 17h16" /></svg>;
 export const CloseIcon = (p: P) => <svg {...base(p)}><path d="M6 6l12 12M18 6 6 18" /></svg>;
 export const ChevronIcon = (p: P) => <svg {...base(p)}><path d="m6 9 6 6 6-6" /></svg>;
+export const TextIcon = (p: P) => (
+  <svg {...base(p)}><path d="M7 3.5h7l4 4V20.5H7z M14 3.5v4h4 M10 12h5 M10 15.5h5" /></svg>
+);
 export const ShieldIcon = (p: P) => (
   <svg {...base(p)}><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.4 7.5 9.5 4.4-1.1 7.5-4.9 7.5-9.5V6L12 3Z" /><path d="m9 12 2 2 4-4" /></svg>
 );

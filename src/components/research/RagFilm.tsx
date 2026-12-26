@@ -3,7 +3,7 @@
 import { useInView } from 'motion/react';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useMotionPref } from '@/components/layout/MotionPreference';
-import { ChevronIcon, PauseIcon, PlayIcon, ReplayIcon, ShieldIcon } from '@/components/ui/Icons';
+import { ChevronIcon, PauseIcon, PlayIcon, ReplayIcon, ShieldIcon, TextIcon } from '@/components/ui/Icons';
 import { usePageVisible } from '@/components/ui/usePageVisible';
 import {
   FILM_BASE, FILM_SECONDS, filmBeats, filmDocs, filmParts, filmQuestion, filmStations, kbOrder, plantedClaim,
@@ -22,7 +22,7 @@ const REACH = furthestStation(FRAMES, filmStations.map((s) => s.cam));
 const STEPS = filmBeats.flatMap((b, i) => (b.id.startsWith('part-') ? [] : [{ beat: i, part: FRAMES[i].part, caption: b.set.caption ?? '' }]));
 const STEP_AT = filmBeats.map((_, i) => STEPS.findIndex((s) => s.beat === i));
 /** How long the transcript's own highlight rests on each step while the film is not playing. */
-const READ_STEP_MS = 2600;
+const READ_STEP_MS = 1700;
 const vars = (v: Record<string, number>) => v as CSSProperties;
 const paper = research.citations.RAGuard;
 
@@ -35,7 +35,7 @@ const paper = research.citations.RAGuard;
 // the film cuts between stations, a tracker over the picture lights the station in action and fills as each part
 // moves along the pipeline. Under reduced motion it still plays by itself, as plain cuts with the camera still. The
 // scene is decorative to assistive technology: each caption carries the meaning, and the transcript below holds them.
-// The transcript's button is always lit (and pulses while closed). Open, it lights the step the film is showing; when
+// The transcript's button is a solid accent pill whose glow keeps brightening and dimming, with a ring going out. Open, it lights the step the film is showing; when
 // the film is not playing it walks through the steps by itself while it is on screen. A tap on a step brings the
 // film into view and plays it from there.
 export function RagFilm() {
@@ -366,7 +366,7 @@ export function RagFilm() {
       {/* The written version. Opening it plays its entrance (CSS, film.css): the three parts rise one after another,
           each in its part's colour, a line draws down each, and the steps slide in along it. */}
       <details ref={transcript} className="film-transcript" onToggle={(e) => setReadOpen(e.currentTarget.open)}>
-        <summary>Read the explainer as text<ChevronIcon /></summary>
+        <summary><TextIcon />Read the explainer as text<ChevronIcon className="ft-chevron" /></summary>
         <p className="ft-hint">The step on screen lights up. Tap a step to watch it in the film.</p>
         <div className="ft-parts">
           {filmParts.map((p, pi) => (
