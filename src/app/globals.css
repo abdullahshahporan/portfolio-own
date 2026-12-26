@@ -210,6 +210,19 @@ button { cursor: pointer; }
   border-bottom: 1px solid var(--line); padding-bottom: 25px; margin-bottom: 30px;
 }
 .head-row:has(.head-note) { align-items: end; }
+/* Section titles: each word rises out of its own mask, left to right, every time the title is scrolled to (the
+   clip leaves room for the italic's overhang and the descenders). In a header row, the rule under the title draws
+   itself in from the left, warm at its start. Hidden only while data-in is "false" (SectionTitle). */
+.title-rise .tw { display: inline-block; clip-path: inset(-0.4em -0.3em -0.16em -0.3em); }
+.title-rise .tw > span { display: inline-block; transition: transform 760ms var(--ease-rise) calc(var(--i, 0) * 75ms); }
+.title-rise[data-in="false"] .tw > span { transform: translateY(125%); transition: none; }
+.head-row:has(.title-rise) { position: relative; border-bottom-color: transparent; }
+.head-row:has(.title-rise)::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+  background: linear-gradient(90deg, var(--accent), var(--line) 38%); transform-origin: left;
+  transition: transform 1100ms var(--ease-out) 180ms;
+}
+.head-row:has(.title-rise[data-in="false"])::after { transform: scaleX(0); transition: none; }
 .head-note { max-width: 34rem; color: var(--fg-muted); line-height: 1.55; }
 .sub-title { font-size: clamp(1.4rem, 1.2rem + 0.8vw, 1.9rem); letter-spacing: -0.04em; line-height: 1.15; }
 
@@ -849,7 +862,8 @@ a.contact-link:hover .contact-icon { border-color: var(--accent-line); backgroun
   display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--surface-3); border: 1px solid var(--line-strong); color: var(--accent);
   transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
-.contact-icon svg { width: 22px; height: 22px; }
+.contact-icon svg { width: 22px; height: 22px; transition: transform var(--dur) var(--ease-out); }
+a.contact-link:hover .contact-icon svg { transform: rotate(-10deg) scale(1.14); }
 .contact-value { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 
 /* ── Case study architecture: nodes joined by a warm connector ── */
@@ -1108,6 +1122,8 @@ a.contact-link:hover .contact-icon { border-color: var(--accent-line); backgroun
   *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   /* Stilled, these would freeze on screen: the shout over Byte and the confetti are left out. */
   .buddy-confetti, .buddy-quip { display: none; }
+  /* Section titles and their rules simply stand. */
+  .title-rise[data-in] .tw > span, .head-row:has(.title-rise[data-in])::after { transform: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }

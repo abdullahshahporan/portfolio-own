@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import { AboutScene } from '@/components/three/PageScenes';
 import { Reveal } from '@/components/ui/Reveal';
+import { SectionTitle } from '@/components/ui/SectionTitle';
 import { research } from '@/data/research';
 import { site } from '@/data/site';
 import { MilestoneList } from './Journey';
@@ -18,13 +19,15 @@ export function About() {
     <section id="about" className="block container-x" aria-labelledby="about-title">
       <div className="about-grid">
         <div className="grid content-start gap-8">
-          <Reveal className="grid gap-5">
-            <h2 id="about-title" className="section-title">Studying at KUET, <em>shipping on the side</em></h2>
-            <p className="about-bio">{site.bio}</p>
-          </Reveal>
+          <div className="grid gap-5">
+            <SectionTitle id="about-title" lead="Studying at KUET," accent="shipping on the side" />
+            <Reveal from="left" delay={0.12}>
+              <p className="about-bio">{site.bio}</p>
+            </Reveal>
+          </div>
           <dl className="facts">
             {facts.map((f, i) => (
-              <Reveal key={f.label} delay={0.06 + i * 0.06} className="fact">
+              <Reveal key={f.label} from="left" delay={0.18 + i * 0.08} className="fact">
                 <dt>{f.label}</dt>
                 <dd>{f.value}</dd>
               </Reveal>
@@ -33,7 +36,7 @@ export function About() {
         </div>
         <div className="portrait-stage">
           <AboutScene className="scene-about" />
-          <Reveal delay={0.1} className="portrait">
+          <Reveal from="right" delay={0.1} className="portrait">
             <Image src="/images/profile.webp" alt={`Portrait of ${site.name}`} width={948} height={960} sizes="(min-width: 900px) 30vw, 70vw" />
           </Reveal>
         </div>

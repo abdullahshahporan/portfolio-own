@@ -59,7 +59,7 @@ const personLd = {
 
 // Without JavaScript: reveal everything that animates in, list every project, and hide what needs scripts (the
 // story's and the research explainer's controls, the "Show all" button; the explainer keeps its written steps).
-const noscriptCss = '[data-reveal]{opacity:1!important;transform:none!important}.project-grid>li{display:block!important}.needs-js{display:none!important}';
+const noscriptCss = '[data-reveal]{opacity:1!important;transform:none!important}.title-rise .tw>span,.head-row::after{transform:none!important}.project-grid>li{display:block!important}.needs-js{display:none!important}';
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (

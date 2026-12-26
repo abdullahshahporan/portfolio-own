@@ -1,6 +1,7 @@
 import { RagFilm } from '@/components/research/RagFilm';
 import { SourceCheck } from '@/components/research/SourceCheck';
 import { Reveal } from '@/components/ui/Reveal';
+import { SectionTitle } from '@/components/ui/SectionTitle';
 import { research } from '@/data/research';
 import { site } from '@/data/site';
 
@@ -11,7 +12,7 @@ export function Research() {
       <div className="head-row research-head">
         <div className="grid gap-4">
           <p className="research-status"><span className="badge badge-live">{research.status}</span>{research.focus}</p>
-          <h2 id="research-title" className="section-title">When sources <em>disagree</em></h2>
+          <SectionTitle id="research-title" lead="When sources" accent="disagree" />
         </div>
         <p className="head-note">{research.summary}</p>
       </div>
@@ -19,20 +20,20 @@ export function Research() {
       <Reveal><RagFilm /></Reveal>
 
       <div className="research-grid">
-        <Reveal id="source-check" className="panel research-try">
+        <Reveal id="source-check" from="left" className="panel research-try">
           <SourceCheck />
         </Reveal>
         <div className="grid content-start gap-9">
-          <Reveal className="grid gap-3">
+          <Reveal from="right" className="grid gap-3">
             <h3 className="sub-title">The question</h3>
             <p className="research-question">{research.question}</p>
           </Reveal>
-          <Reveal delay={0.08} className="grid gap-3">
+          <Reveal from="right" delay={0.08} className="grid gap-3">
             <h3 className="sub-title">Methods under study</h3>
             <p className="muted">Published attacks and defences, all named for this work.</p>
             <ul className="flex flex-wrap gap-2">{research.methods.map((m) => <li key={m} className="chip">{m}</li>)}</ul>
           </Reveal>
-          <Reveal delay={0.12} className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <Reveal from="right" delay={0.16} className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <a href={`mailto:${site.email}?subject=${encodeURIComponent('Research collaboration')}`} className="btn btn-ghost">
               Email about research
             </a>
