@@ -67,7 +67,8 @@ export const chapters: readonly Chapter[] = [
     title: ['Building for', 'my campus'],
     meta: 'KUET, since 2022',
     text: 'CSE at KUET, building one timetable system for web, mobile and TV.',
-    link: { label: 'See the projects', href: '#projects' },
+    // Not "See the projects": "View work" sits right under it, so this one opens the system's case study.
+    link: { label: 'Open the KUET CSE case study', href: '/projects/kuet-cse-automation-web-portal' },
   },
   {
     id: 'media',
