@@ -1,5 +1,6 @@
 import { RagFilm } from '@/components/research/RagFilm';
 import { SourceCheck } from '@/components/research/SourceCheck';
+import { Magnetic } from '@/components/ui/Magnetic';
 import { Reveal } from '@/components/ui/Reveal';
 import { SectionTitle } from '@/components/ui/SectionTitle';
 import { research } from '@/data/research';
@@ -34,9 +35,11 @@ export function Research() {
             <ul className="flex flex-wrap gap-2">{research.methods.map((m) => <li key={m} className="chip">{m}</li>)}</ul>
           </Reveal>
           <Reveal from="right" delay={0.16} className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <a href={`mailto:${site.email}?subject=${encodeURIComponent('Research collaboration')}`} className="btn btn-ghost">
-              Email about research
-            </a>
+            <Magnetic>
+              <a href={`mailto:${site.email}?subject=${encodeURIComponent('Research collaboration')}`} className="btn btn-ghost">
+                Email about research
+              </a>
+            </Magnetic>
             <span className="muted text-[0.95rem]">Supervisors and RAG security researchers are welcome.</span>
           </Reveal>
         </div>

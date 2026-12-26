@@ -7,10 +7,12 @@ import {
 } from 'react';
 import { useMotionPref } from '@/components/layout/MotionPreference';
 import { ChevronIcon, CloseIcon, PauseIcon, PlayIcon } from '@/components/ui/Icons';
+import { Magnetic } from '@/components/ui/Magnetic';
 import { usePageVisible } from '@/components/ui/usePageVisible';
 import { STORY_SECONDS, chapterSeconds, chapterStarts, chapters } from '@/data/journey';
 import { cinematography, coverRect } from '@/lib/cinema';
 import { beatIndexAt } from '@/lib/film';
+import { gsap, MOTION_OK, useGSAP } from '@/lib/gsap';
 
 const ART_RATIO = 830 / 464;
 /** Autoplay waits this long after the page loads, so the first frame and the name settle first. */
@@ -39,6 +41,8 @@ type Shot = { current: number; previous: number };
 // cuts with no push-in and no light (the stylesheet stills the rest).
 // The name and the sentence stay in the accessibility tree while the chapters run; scenes 1 to 7 load once
 // playback starts or a chapter is picked.
+// Around it: a warm spotlight sweeps in over the picture on load, "View work" pulls toward a mouse, and scrolling on
+// drifts the stage down at a slower pace than the page while its words fade (GSAP ScrollTrigger, scrubbed).
 export function StoryPlayer({ intro }: { intro: ReactNode }) {
   const { reduced } = useMotionPref();
   const pageVisible = usePageVisible();
@@ -62,6 +66,18 @@ export function StoryPlayer({ intro }: { intro: ReactNode }) {
   const time = useRef(0);
   const shown = useRef(0);
   const art = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
+
+  // Scrolling on: the stage sinks at a quarter of the page's pace and the words fade, so the next section slides over.
+  useGSAP(() => {
+    const mm = gsap.matchMedia();
+    mm.add(MOTION_OK, () => {
+      const words = stage.current?.querySelector('.stage-content');
+      const tl = gsap.timeline({ scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom top', scrub: 0.4 } });
+      tl.to(stage.current, { yPercent: 24, ease: 'none' }, 0);
+      if (words) tl.to(words, { opacity: 0.12, ease: 'power1.in' }, 0);
+    });
+    return () => mm.revert();
+  }, { scope: root });
 
   const chapter = shot.current;
   /** Running as far as the visitor is concerned (also while autoplay waits to start): the button offers Pause. */
@@ -257,6 +273,7 @@ export function StoryPlayer({ intro }: { intro: ReactNode }) {
         </div>
         <div className="shade" />
         <div className="veil" />
+        <div className="spotlight" aria-hidden="true" />
         <canvas ref={specks} className="specks" aria-hidden="true" />
         <div className="grain" aria-hidden="true" />
 
@@ -284,7 +301,7 @@ export function StoryPlayer({ intro }: { intro: ReactNode }) {
           </div>
 
           <div className="story-actions">
-            <a className="btn btn-primary" href="#projects">View work</a>
+            <Magnetic><a className="btn btn-primary" href="#projects">View work</a></Magnetic>
             <a className="text-link" href="#research">See the research</a>
           </div>
 

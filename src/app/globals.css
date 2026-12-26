@@ -71,6 +71,8 @@
   --switch-line: rgb(255 255 255 / 0.07);
   --source-fg: #b9bac4;
 
+  /* The story's spotlight: a warm beam that sweeps in over the picture */
+  --spotlight: rgb(237 205 167 / 0.2);
   /* Research explainer (film.css): the night stage, its grid, document cards, the retriever's sweep and RAGuard */
   --film-bg: #0c0e13;
   --film-grid: rgb(255 255 255 / 0.035);
@@ -1144,6 +1146,88 @@ a.contact-link:hover .contact-icon svg { transform: rotate(-10deg) scale(1.14); 
 }
 
 /* ── Reduced motion, when the system asks for it ── */
+/* ── Scroll and kinetic layer (GSAP, Lenis): see lib/gsap.ts ── */
+/* Lenis moves the page itself, so the browser's own smooth scrolling must not animate each of its steps. */
+html.lenis { scroll-behavior: auto !important; }
+.story { overflow: clip; }
+
+/* Hero: the name's letters (SplitText) and the decoding place line. */
+.kn-word { white-space: nowrap; }
+.kn-char { will-change: transform; }
+.scramble { font-variant-numeric: tabular-nums; }
+/* A spotlight beam sweeps in from the top left on load, then drifts slowly. Clipped to the stage. */
+.spotlight { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; mix-blend-mode: screen; }
+.spotlight::before {
+  content: ""; position: absolute; left: -30%; top: -55%; width: 95%; height: 150%;
+  background: radial-gradient(ellipse 50% 24% at 50% 50%, var(--spotlight), transparent 70%);
+  transform: rotate(-32deg);
+  animation: spotlight-in 2.2s var(--ease-out) 0.3s both, spotlight-drift 16s ease-in-out 2.5s infinite alternate;
+}
+@keyframes spotlight-in { from { opacity: 0; transform: translate(-28%, -30%) rotate(-32deg) scale(0.6); } to { opacity: 1; transform: rotate(-32deg); } }
+@keyframes spotlight-drift { from { transform: rotate(-32deg); } to { transform: translate(9%, 5%) rotate(-27deg); } }
+
+/* Magnetic wrappers keep their button's own size and place. */
+.magnetic { display: inline-flex; }
+
+/* Running word bands (VelocityMarquee): clipped to the page, fading out at both ends. */
+/* contain: inline-size, so the endless rows never widen the grid they sit in. */
+.vm {
+  display: grid; gap: 8px; overflow: clip; contain: inline-size; min-width: 0;
+  mask-image: linear-gradient(90deg, transparent, var(--mask) 9%, var(--mask) 91%, transparent);
+}
+.vm-track { display: flex; width: max-content; will-change: transform; }
+.vm-set { display: flex; flex: none; align-items: center; }
+.vm-item { flex: none; display: inline-flex; align-items: center; white-space: nowrap; }
+/* The band under the story: project names large, alternately solid and outlined, and their stack under them. */
+.vm-band { padding-block: clamp(26px, 4vw, 50px); border-block: 1px solid var(--line); }
+.vm-band .vm-row:first-child .vm-item {
+  gap: 0.42em; padding-right: 0.42em;
+  font: italic 400 clamp(2.4rem, 6vw, 5.4rem)/1.12 var(--font-serif); letter-spacing: -0.04em; color: var(--fg);
+}
+.vm-band .vm-row:first-child .vm-item:nth-child(even) { color: transparent; -webkit-text-stroke: 1px var(--fg-muted); }
+.vm-band .vm-item::after { content: ""; flex: none; width: 0.17em; height: 0.17em; background: var(--accent); transform: rotate(45deg); }
+.vm-band .vm-row:nth-child(2) .vm-item { gap: 1.1em; padding-right: 1.1em; font-size: clamp(0.95rem, 1.5vw, 1.25rem); color: var(--fg-muted); }
+.vm-band .vm-row:nth-child(2) .vm-item::after { width: 6px; height: 6px; background: var(--accent-line); }
+/* The tools strip above the skill groups: pills. */
+.vm-tools .vm-item {
+  margin-right: 10px; padding: 8px 16px; border-radius: 100px; border: 1px solid var(--line);
+  background: var(--surface-2); font-size: 0.95rem; color: var(--fg-muted);
+}
+.vm-tools .vm-row:nth-child(2) .vm-item { color: var(--fg); }
+
+/* Border beam: a light that runs round a project card's edge while the card is highlighted. */
+@property --beam-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.card-beam {
+  position: absolute; inset: -1px; z-index: 3; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: conic-gradient(from var(--beam-a), transparent 0 68%, var(--accent) 86%, var(--warn) 93%, transparent 98%);
+  -webkit-mask: linear-gradient(var(--mask) 0 0) content-box, linear-gradient(var(--mask) 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: 0; transition: opacity var(--dur) var(--ease-out);
+  animation: beam-spin 2.8s linear infinite paused;
+}
+.card:is(:hover, :focus-within, [data-lit="true"]) .card-beam { opacity: 1; animation-play-state: running; }
+@keyframes beam-spin { to { --beam-a: 360deg; } }
+
+/* Tracing beam down the timeline (TraceBeam): drawn in full, every row lit, until the scroll takes it over. */
+.trace { position: relative; padding-left: 34px; }
+.trace-line { position: absolute; left: 8px; top: 0; bottom: 0; width: 2px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.trace-fill { position: absolute; inset: 0; background: linear-gradient(180deg, transparent, var(--accent) 10%, var(--warn)); transform-origin: top; }
+.trace-head {
+  position: absolute; left: 3px; top: -6px; width: 12px; height: 12px; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: var(--accent); box-shadow: 0 0 0 4px var(--accent-wash), 0 0 20px 6px var(--accent-line);
+}
+.trace[data-trace="on"] .trace-head { opacity: 1; }
+.trace .log > li { position: relative; }
+.trace .log > li::before {
+  content: ""; position: absolute; left: -30px; top: 24px; width: 10px; height: 10px; border-radius: 50%;
+  border: 2px solid var(--accent); background: var(--bg);
+  transition: border-color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
+}
+.trace[data-trace="on"] .log > li:not(.is-lit)::before { border-color: var(--line-strong); transform: scale(0.8); }
+.trace[data-trace="on"] .log > li.is-lit::before { background: var(--accent); }
+.trace[data-trace="on"] .log > li.is-lit small { color: var(--accent); }
+@media (max-width: 670px) { .trace { padding-left: 28px; } .trace .log > li::before { left: -24px; top: 22px; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   /* Stilled, these would freeze on screen: the shout over Byte and the confetti are left out. */

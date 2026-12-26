@@ -14,7 +14,8 @@ import { ProjectVisual } from './ProjectVisual';
 
 // Highlight: a mouse gets a ±3° tilt and an edge light that follows it; a finger lights the card where it
 // lands (useTouchLight) and presses it in slightly; keyboard focus gets the outline and edge light, never the tilt.
-// The lift and glow themselves are CSS, shared by :hover, :focus-within and [data-lit].
+// The lift and glow themselves are CSS, shared by :hover, :focus-within and [data-lit], and so is the border beam: a
+// light that runs round the card's edge while it is highlighted.
 // Entrance: every time the card is scrolled to, it comes in the way its row does and its parts follow (see CardRise).
 const FIRST_SLOT = cardSlot(0, 3);
 
@@ -58,6 +59,7 @@ export function ProjectCard({ project, headingLevel = 3, slot = FIRST_SLOT }: { 
       // Resting values under reduced motion; dropping the style would leave the last tilt in place.
       style={{ rotateX: reduced ? 0 : rotateX, rotateY: reduced ? 0 : rotateY, transformPerspective: 900 }}
     >
+      <span className="card-beam needs-js" aria-hidden="true" />
       <div className="card-media">
         <motion.div className="card-art" data-reveal="" variants={cardArt}>
           <ProjectVisual project={project} sizes="(min-width: 1024px) 30vw, (min-width: 768px) 45vw, 92vw" />

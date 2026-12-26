@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useRef, useState, type FormEvent } from 'react';
+import { Magnetic } from '@/components/ui/Magnetic';
 import { buildMailto, LIMITS, validateContact, type ContactErrors, type ContactFields } from '@/lib/contact';
 
 const EMPTY: ContactFields = { name: '', email: '', subject: '', message: '' };
@@ -54,7 +55,7 @@ export function ContactForm({ to }: { to: string }) {
       {field('subject', 'Subject (optional)', { maxLength: LIMITS.subject })}
       {field('message', 'Message', { maxLength: LIMITS.message, required: true }, true)}
       <div className="flex flex-wrap items-center gap-4">
-        <button type="submit" className="btn btn-primary">Open in email app</button>
+        <Magnetic><button type="submit" className="btn btn-primary">Open in email app</button></Magnetic>
         <p className="faint text-sm">This form opens your own email app. Nothing is sent from this site.</p>
       </div>
       <p className="muted text-sm" role="status" aria-live="polite">{status}</p>

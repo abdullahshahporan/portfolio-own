@@ -1,11 +1,19 @@
 import Image from 'next/image';
 import { AboutScene } from '@/components/three/PageScenes';
+import { Parallax } from '@/components/ui/Parallax';
 import { Reveal } from '@/components/ui/Reveal';
 import { SectionTitle } from '@/components/ui/SectionTitle';
+import { TraceBeam } from '@/components/ui/TraceBeam';
+import { VelocityMarquee } from '@/components/ui/VelocityMarquee';
 import { research } from '@/data/research';
 import { site } from '@/data/site';
+import { skills } from '@/data/skills';
 import { MilestoneList } from './Journey';
 import { SkillGroups } from './SkillGroups';
+
+// Every tool by name, in two rows for the running strip above the groups (the groups list them properly).
+const tools = [...new Set(skills.flatMap((g) => g.items.map((s) => s.name)))];
+const toolRows = [tools.slice(0, Math.ceil(tools.length / 2)), tools.slice(Math.ceil(tools.length / 2))];
 
 const facts = [
   { label: 'Studying', value: `${site.department}, ${site.schoolShort}` },
@@ -13,7 +21,8 @@ const facts = [
   { label: 'Research', value: `${research.focus}, ${research.status.toLowerCase()}` },
 ];
 
-// Who builds all this: a short bio beside the portrait, the toolkit, and the written timeline the story links to.
+// Who builds all this: a short bio beside the portrait (which drifts against the scroll), the toolkit under a running
+// strip of its tools, and the written timeline with a beam drawn down it as it is read.
 export function About() {
   return (
     <section id="about" className="block container-x" aria-labelledby="about-title">
@@ -34,12 +43,12 @@ export function About() {
             ))}
           </dl>
         </div>
-        <div className="portrait-stage">
+        <Parallax className="portrait-stage" shift={-34}>
           <AboutScene className="scene-about" />
           <Reveal from="right" delay={0.1} className="portrait">
             <Image src="/images/profile.webp" alt={`Portrait of ${site.name}`} width={948} height={960} sizes="(min-width: 900px) 30vw, 70vw" />
           </Reveal>
-        </div>
+        </Parallax>
       </div>
 
       <div id="skills" className="about-part">
@@ -47,6 +56,7 @@ export function About() {
           <h3 className="sub-title">What I build with</h3>
           <p className="muted">Each tool links to the project or research that uses it.</p>
         </div>
+        <VelocityMarquee rows={toolRows} speed={40} className="vm-tools" />
         <SkillGroups />
       </div>
 
@@ -54,7 +64,9 @@ export function About() {
         <div className="part-head">
           <h3 className="sub-title">Education and participation</h3>
         </div>
-        <MilestoneList className="log log-open" />
+        <TraceBeam>
+          <MilestoneList className="log log-open" />
+        </TraceBeam>
       </div>
     </section>
   );
