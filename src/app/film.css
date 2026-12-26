@@ -237,6 +237,14 @@
 }
 .film-caption span { display: inline-block; padding: 6px 14px; border-radius: 10px; background: var(--film-sub); animation: fs-in 420ms var(--ease-out) both; }
 .film-caption[data-quiet="true"] span { opacity: 0; animation: none; }
+/* The end: the last frame holds under the closing card, with Replay and the way on to the source check. */
+.film-end {
+  position: absolute; left: 50%; top: calc(50% + 64px); z-index: 5; translate: -50% 0;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: max-content; max-width: calc(100% - 24px);
+  animation: fs-in 500ms var(--ease-out) both;
+}
+.film-end .btn { min-height: 44px; }
+.film-part-short { display: none; }
 .film-transcript { padding-top: 6px; border-top: 1px solid var(--line); }
 .film-transcript summary {
   display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-size: 0.92rem; color: var(--fg-muted);
@@ -287,6 +295,15 @@
   .film-part { padding: 0 7px; }
   .film-part::after { left: 10px; right: 10px; }
   .film-part-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* The part playing shows a one-word name beside its number. */
+  .film-part[aria-pressed="true"] { padding-right: 13px; }
+  .film-part[aria-pressed="true"] .film-part-short { display: inline; }
+  /* The end buttons get the space the closing subtitle had (it has had its time on screen, and the transcript keeps
+     it); one row where they fit, two on the narrowest phones. */
+  .film-frame:has(.film-end) .film-caption { visibility: hidden; }
+  .film-end { top: auto; bottom: 16px; gap: 8px; }
+  .film-end .btn { padding: 0 15px; font-size: 0.875rem; }
+  .film-end .btn svg { width: 16px; height: 16px; }
 }
 }
 

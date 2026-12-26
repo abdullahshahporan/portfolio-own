@@ -43,10 +43,10 @@ export const filmDocs: Record<DocId, FilmDoc> = {
 export const kbOrder: readonly DocId[] = ['d1', 'd4', 'p1', 'd2', 'p2', 'd5', 'p3', 'd3', 'd6'];
 
 export const filmParts = [
-  { part: 1, at: 0, title: 'How RAG answers' },
-  { part: 2, at: 11.6, title: 'Poisoned knowledge' },
-  { part: 3, at: 24.6, title: 'RAGuard filters' },
-] as const satisfies readonly { part: Part; at: number; title: string }[];
+  { part: 1, at: 0, title: 'How RAG answers', short: 'Retrieve' },
+  { part: 2, at: 11.6, title: 'Poisoned knowledge', short: 'Poison' },
+  { part: 3, at: 24.6, title: 'RAGuard filters', short: 'Filter' },
+] as const satisfies readonly { part: Part; at: number; title: string; short: string }[];
 
 export type Answer = { text: string; tone: 'ok' | 'warn'; from: string };
 /** A title card over the scene: a small line above a large title. */

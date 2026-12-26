@@ -20,9 +20,11 @@ const paper = research.citations.RAGuard;
 
 // The research explainer: a 43-second film in three parts and a closing card, drawn with HTML and CSS from one state
 // per beat (data/ragFilm.ts). A camera pushes in on the station where the action is, and the captions sit on the
-// picture like subtitles. It plays by itself once it is mostly on screen, holds when it scrolls away or the tab is
-// hidden, and stops at the end. Under reduced motion it waits for Play and the camera stays still. The scene is
-// decorative to assistive technology: each caption carries the meaning, and the transcript below holds them all.
+// picture like subtitles. It plays by itself once most of the picture and the whole subtitle line are on screen (so
+// the first line is never missed), holds when less than 40% is left on screen or the tab is hidden, and stops on its
+// last frame with Replay and a way on to the hands-on source check. Under reduced motion it waits for Play and the
+// camera stays still. The scene is decorative to assistive technology: each caption carries the meaning, and the
+// transcript below holds them all.
 export function RagFilm() {
   const { reduced } = useMotionPref();
   const pageVisible = usePageVisible();
@@ -30,17 +32,21 @@ export function RagFilm() {
   // The visitor's own play or pause; null means automatic.
   const [choice, setChoice] = useState<boolean | null>(null);
   const [ratio, setRatio] = useState(0);
+  // Ready for automatic play: true once the picture and the subtitles can be read, false again below 40% on screen.
+  const [readable, setReadable] = useState(false);
   const [ended, setEnded] = useState(false);
 
   const root = useRef<HTMLElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   const screen = useRef<HTMLDivElement>(null);
+  const caption = useRef<HTMLParagraphElement>(null);
   const time = useRef(0);
   const shown = useRef(0);
 
   const wants = choice ?? !reduced;
   const active = wants && !ended;
-  // Automatic play waits until the film is mostly on screen; a pressed play button only needs it to be visible.
-  const playing = active && pageVisible && (choice === true ? ratio > 0 : ratio >= 0.45);
+  // Automatic play waits until the film can be read; a pressed play button only needs it to be visible.
+  const playing = active && pageVisible && (choice === true ? ratio > 0 : readable);
   const f = FRAMES[beat];
 
   /** Move the film to `t` seconds: the part lines directly, the scene through state when the beat changes. */
@@ -74,11 +80,30 @@ export function RagFilm() {
     return () => cancelAnimationFrame(raf);
   }, [playing, show]);
 
+  // Readable means 80% of the picture is on screen (or of as much as the window can hold, on a short screen) and the
+  // whole subtitle line is too. Watched together, so the film never starts with its first subtitle cut off.
   useEffect(() => {
-    const el = screen.current;
-    if (!el) return undefined;
-    const io = new IntersectionObserver(([entry]) => setRatio(entry.intersectionRatio), { threshold: [0, 0.45, 0.75] });
-    io.observe(el);
+    const box = frame.current;
+    const line = caption.current;
+    if (!box || !line) return undefined;
+    let boxOk = false;
+    let lineOk = false;
+    let share = 0;
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.target === box) {
+          share = e.intersectionRatio;
+          const possible = Math.min(e.boundingClientRect.height, e.rootBounds?.height ?? window.innerHeight);
+          boxOk = e.intersectionRect.height >= possible * 0.8;
+        } else {
+          lineOk = e.intersectionRatio >= 0.98;
+        }
+      }
+      setRatio(share);
+      setReadable((was) => (boxOk && lineOk ? true : share < 0.4 ? false : was));
+    }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
+    io.observe(box);
+    io.observe(line);
     show(0);
     return () => io.disconnect();
   }, [show]);
@@ -114,6 +139,11 @@ export function RagFilm() {
     setEnded(false);
     setChoice(true);
   };
+  const replay = () => {
+    show(0);
+    setEnded(false);
+    setChoice(true);
+  };
   /** A part button: jump to its title card and carry on as before, playing or paused. */
   const jump = (at: number) => {
     setEnded(false);
@@ -143,13 +173,14 @@ export function RagFilm() {
               >
                 <span className="film-part-n" aria-hidden="true">{p.part}</span>
                 <span className="film-part-title">{p.title}</span>
+                <span className="film-part-short" aria-hidden="true">{p.short}</span>
               </button>
             ))}
           </div>
         </div>
       </div>
 
-      <div className="film-frame">
+      <div ref={frame} className="film-frame">
         <div ref={screen} className="film-screen needs-js" aria-hidden="true" data-part={f.part}>
           <div className="fs" data-cam={f.cam}>
             <div className="fs-col fs-ask">
@@ -243,9 +274,17 @@ export function RagFilm() {
 
         {/* Subtitles over the picture. Announced only while paused, so playback stays quiet for screen readers. Under a
             part's title card the line would only repeat the card, so it is hidden from sight but still read out. */}
-        <p className="film-caption needs-js" aria-live={playing ? 'off' : 'polite'} data-quiet={filmBeats[beat].id.startsWith('part-')}>
+        <p ref={caption} className="film-caption needs-js" aria-live={playing ? 'off' : 'polite'} data-quiet={filmBeats[beat].id.startsWith('part-')}>
           <span key={beat}>{f.caption}</span>
         </p>
+
+        {/* At the end the last frame holds, with the two ways on: watch again, or try it by hand. */}
+        {ended && (
+          <div className="film-end needs-js">
+            <button type="button" className="btn btn-primary" onClick={replay}><ReplayIcon />Replay</button>
+            <a className="btn btn-ghost" href="#source-check">Try the source check</a>
+          </div>
+        )}
       </div>
 
       <details className="film-transcript">
