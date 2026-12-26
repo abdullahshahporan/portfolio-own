@@ -4,7 +4,7 @@ import { ALL, applyFilter, filtersFor } from './filter.ts';
 import { CARD_STEP, cardSlot } from './cardSlot.ts';
 import { existsSync } from 'node:fs';
 import { coverRect } from './cinema.ts';
-import { INTRO_SECONDS, SHOT_SECONDS, STORY_SECONDS, chapterSeconds, chapterStarts, chapters, milestones } from '../data/journey.ts';
+import { INTRO_SECONDS, STORY_SECONDS, chapterSeconds, chapterStarts, chapters, milestones } from '../data/journey.ts';
 import { agreement } from './sources.ts';
 import { sourceSample } from '../data/featured.ts';
 import { buildMailto, validateContact } from './contact.ts';
@@ -125,12 +125,13 @@ test('source check: the same room agrees, a changed notice disagrees', () => {
   assert.deepEqual(agreement([]), { agree: false, claims: [] }, 'no passages, no answer');
 });
 
-test('story: a four-second opener, seven three-second chapters with art on disk, and a timeline without placements', () => {
+test('story: a six-second opener, seven chapters of four or five seconds, under 40 s, with art on disk, and a timeline without placements', () => {
   assert.equal(chapters.length, 8);
-  assert.equal(INTRO_SECONDS, 4);
-  assert.equal(SHOT_SECONDS, 3);
-  assert.equal(STORY_SECONDS, 25);
-  assert.deepEqual(chapterStarts.slice(0, 3), [0, 4, 7], 'each chapter starts where the one before ends');
+  assert.equal(INTRO_SECONDS, 6);
+  assert.deepEqual(chapterSeconds, [6, 4, 4, 4, 5, 5, 5, 5]);
+  assert.equal(STORY_SECONDS, 38);
+  assert.ok(STORY_SECONDS <= 40, 'the whole story stays within 40 seconds');
+  assert.deepEqual(chapterStarts.slice(0, 3), [0, 6, 10], 'each chapter starts where the one before ends');
   assert.equal(chapterStarts[7] + chapterSeconds[7], STORY_SECONDS);
   assert.equal(new Set(chapters.map((c) => c.id)).size, chapters.length, 'chapter ids are unique');
   for (const c of chapters) {
@@ -139,7 +140,7 @@ test('story: a four-second opener, seven three-second chapters with art on disk,
   }
   for (const c of chapters.slice(1)) {
     assert.ok(c.title && c.meta && c.text, `${c.id} has a title, place and text`);
-    assert.ok((c.text ?? '').split(/\s+/).length <= SHOT_SECONDS * 4, `${c.id}: the sentence can be read within its shot`);
+    assert.ok((c.text ?? '').split(/\s+/).length <= c.seconds * 3, `${c.id}: the sentence can be read within its shot, at three words a second`);
     assert.doesNotMatch(`${c.meta} ${c.text}`, /·/, `${c.id}: no middle dots`);
   }
   for (const m of milestones) {
@@ -181,6 +182,7 @@ test('RAG explainer: three parts in time order, each opening on its title card',
     const i = filmBeats.findIndex((b) => b.at === p.at);
     assert.ok(i >= 0 && filmBeats[i].reset, `part ${p.part} starts on a beat, from a clean scene`);
     assert.ok(frames[i].card && frames[i].part === p.part, `part ${p.part} opens on its title card`);
+    assert.match(p.short, /^[A-Z][a-z]+$/, `part ${p.part} has a one-word name for the phone controls`);
   }
   filmBeats.forEach((b, i) => {
     const caption = b.set.caption ?? '';
