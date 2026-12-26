@@ -24,6 +24,13 @@ async function currentYear() {
 // one by one), a copy button and a message form (in from the right) that opens the visitor's own email app. Then
 // the section links and the copyright line. Addresses wrap rather than cut off, so the whole email can be read on
 // the narrowest phone.
+/** An address may wrap only before its @, never inside a word, so no letter is ever left alone on a line. */
+function breakAtSign(value: string) {
+  const at = value.indexOf('@');
+  if (at <= 0) return value;
+  return <><span className="nowrap">{value.slice(0, at)}</span><wbr /><span className="nowrap">{value.slice(at)}</span></>;
+}
+
 export async function Footer() {
   const year = await currentYear();
   return (
@@ -42,7 +49,7 @@ export async function Footer() {
                 <Reveal as="li" key={label} from="left" delay={0.08 + i * 0.08}>
                   <a href={href} className="panel contact-link" {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}>
                     <span className="contact-icon"><Icon /></span>
-                    <span className="grid min-w-0"><strong>{label}</strong><span className="muted contact-value">{value}</span></span>
+                    <span className="grid min-w-0"><strong>{label}</strong><span className="muted contact-value">{breakAtSign(value)}</span></span>
                   </a>
                 </Reveal>
               ))}
