@@ -125,6 +125,8 @@
 @media (max-width: 480px) { :root { --buddy-size: 64px; } }
 @media (max-width: 1000px) { :root { --gutter: max(16px, 5.5vw); } }
 @media (max-width: 670px) { :root { --nav-h: 70px; } }
+/* A short screen on its side (a phone in landscape): a slimmer header, so the story's first screen fits. */
+@media (max-height: 540px) and (min-width: 671px) { :root { --nav-h: 64px; } }
 
 @theme inline {
   --color-bg: var(--bg);
@@ -321,16 +323,21 @@ button { cursor: pointer; }
 
 /* ── The story: the homepage opener ── */
 .story { position: relative; isolation: isolate; background: var(--bg); margin-top: calc(-1 * var(--nav-h)); }
-/* Full height, like a film, up to a cap on tall screens. */
-.stage { position: relative; height: clamp(600px, 100svh, 1000px); display: flex; align-items: center; isolation: isolate; overflow: hidden; }
+/* Full height, like a film, up to a cap on tall screens. A minimum, not a fixed height: when the words need more
+   room (large text, zoom, a short phone) the stage grows and the page scrolls, so nothing is ever cut off; the picture
+   layers clip themselves. A sideways swipe changes the chapter; vertical scrolling and pinch zoom stay with the page. */
+.stage { position: relative; display: flex; flex-direction: column; min-height: clamp(600px, 100svh, 1000px); isolation: isolate; touch-action: pan-y pinch-zoom; }
 .frames, .frame, .frame::after, .shade, .veil, .specks, .grain { position: absolute; inset: 0; pointer-events: none; }
-.frames { z-index: -3; overflow: hidden; }
+.frames { z-index: -3; overflow: hidden; container-type: size; }
 .frame { opacity: 0; overflow: hidden; transition: opacity var(--dur-dissolve) ease; }
 .frame[data-state="active"] { opacity: 1; }
-/* Wide stages: the art covers the stage. Narrower ones keep its height and slide it right, as the kit does.
-   Centred with the translate property, so the push-in below scales about the middle of the art. */
+/* Wider stages: the art covers the stage, slid so the chapter's point of interest (--fx) lands about 72% across,
+   clear of the words on the left, without ever uncovering an edge of the stage. Centred with the translate property,
+   so the push-in below scales about the middle of the art. */
 .frame-art {
-  position: absolute; top: 50%; left: var(--art-x, 50%); height: 100%; width: auto; min-width: 100%; max-width: none;
+  --aw: max(100cqw, 178.9cqh); /* the art's width: the stage's height times 830 / 464, or the stage's width */
+  position: absolute; top: 50%; height: 100%; width: auto; min-width: 100%; max-width: none;
+  left: clamp(calc(100cqw - var(--aw) / 2), calc(72cqw + (0.5 - var(--fx, 0.5)) * var(--aw)), calc(var(--aw) / 2));
   aspect-ratio: 830 / 464; object-fit: cover; translate: -50% -50%;
 }
 /* A slow push-in on every scene, drifting one way and then the other. It keeps moving while the scene dissolves
@@ -353,7 +360,10 @@ button { cursor: pointer; }
   animation: grain 0.9s steps(5) infinite;
 }
 .story:not([data-playing="true"]) .grain::before { animation-play-state: paused; }
-.stage-content { position: relative; display: flex; align-items: center; height: 100%; padding-block: calc(var(--nav-h) - 12px) 96px; }
+/* Top to bottom: room for the header, the words (low in the frame, so the picture has the top), the way on to the
+   work, then the controls. */
+.stage-content { position: relative; flex: 1; display: flex; flex-direction: column; padding-block: var(--nav-h) clamp(14px, 3svh, 30px); }
+.story-copy { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding-top: 16px; }
 
 .intro { width: 62%; z-index: 1; }
 /* While a chapter shows, the intro leaves the screen but stays in the accessibility tree; coming back replays its rise. */
@@ -366,17 +376,18 @@ button { cursor: pointer; }
 .story-name { font-size: clamp(4.2rem, 6.7vw, 7.2rem); line-height: 0.99; letter-spacing: -0.063em; margin: 24px 0 21px; }
 .story-name > span, .story-name > em { display: block; }
 .story-name > em { font-size: 1.04em; line-height: 1.06; }
-.intro p, .chapter p { max-width: 475px; font-size: clamp(1rem, 1.35vw, 1.19rem); line-height: 1.56; color: var(--story-copy); }
-.story-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; margin-top: 30px; }
-.story-actions[hidden] { display: none; }
+/* :not(.story-meta), so the place and date line keeps its own size and colour. */
+.intro p:not(.story-meta), .chapter p:not(.story-meta) { max-width: 475px; font-size: clamp(1rem, 1.35vw, 1.19rem); line-height: 1.56; color: var(--story-copy); }
+/* The way on to the work: in the same place through every chapter, and never faded with the words. */
+.story-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; margin-top: clamp(20px, 3.4svh, 34px); }
 .story-actions .btn { min-height: 51px; padding: 0 25px; }
 .latest { animation: story-rise 680ms var(--ease-rise) both; }
 
 .chapter { max-width: 62%; padding: 10px 0; }
 /* Empty during the intro, but kept in the page so screen readers hear each chapter arrive. */
-.chapter:empty { width: 0; min-width: 0; flex: 0 0 0; padding: 0; }
+.chapter:empty { padding: 0; }
 .chapter h2 { margin: 25px 0 20px; font-size: clamp(3.2rem, 5.6vw, 6rem); line-height: 1.03; letter-spacing: -0.055em; }
-.chapter p { max-width: 530px; color: var(--chapter-copy); }
+.chapter p:not(.story-meta) { max-width: 530px; color: var(--chapter-copy); }
 .chapter .text-link { margin-top: 22px; color: var(--accent); font-size: 0.94rem; }
 /* A chapter arrives in order: the place, then the title rising line by line from behind a mask, then its sentence. */
 .scene-text > * { animation: fade-up 480ms var(--ease-out) both; }
@@ -387,11 +398,29 @@ button { cursor: pointer; }
 .line > span { display: block; animation: line-rise 700ms var(--ease-rise) 40ms both; }
 .line + .line > span { animation-delay: 120ms; }
 
-/* The only controls: a thin line per chapter, filling as it plays (--t from the player), and a small pause button. */
-/* Where the gutter is narrower than Byte's corner (tablets, phones), the controls stop short of it. */
-.story-hud { position: absolute; left: var(--gutter); right: max(var(--gutter), calc(var(--buddy-size) + 32px)); bottom: clamp(16px, 3svh, 30px); display: flex; align-items: center; gap: 22px; }
-.beats { flex: 1; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
-.beat { position: relative; display: block; width: 100%; height: 30px; }
+/* The controls: "03 / 08 Khulna" opens the chapter list; a line per chapter fills as it plays (--t from the player);
+   the round pause button carries a full ring and, over it, the current chapter's progress. One row on wider
+   screens, where it stops short of Byte's corner if the gutter is narrower than Byte; on phones the lines get a row
+   of their own, tall enough to tap. */
+.story-hud {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "now beats toggle";
+  align-items: center; gap: 4px 20px; margin-top: clamp(16px, 3svh, 28px);
+  padding-right: max(0px, calc(var(--buddy-size) + 32px - var(--gutter)));
+}
+.story-now { grid-area: now; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.story-chapter {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px 0 16px; border-radius: 100px;
+  background: var(--ctrl-bg); border: 1px solid var(--ctrl-line); color: var(--fg); font-size: 0.875rem; white-space: nowrap;
+  backdrop-filter: blur(8px);
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.story-chapter:hover, .story-chapter[aria-expanded="true"] { background: var(--ctrl-hover); border-color: var(--accent); }
+.story-chapter svg { width: 16px; height: 16px; flex: none; transition: transform var(--dur-fast) var(--ease-out); }
+.story-chapter[aria-expanded="true"] svg { transform: rotate(180deg); }
+.story-count { font-variant-numeric: tabular-nums; color: var(--accent); }
+.story-held { font-size: 0.8125rem; color: var(--fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; animation: fade-in var(--dur) var(--ease-out) both; }
+.beats { grid-area: beats; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.beat { position: relative; display: block; width: 100%; height: 36px; }
 .beat-line { position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; overflow: hidden; border-radius: 2px; background: var(--rail); transition: background-color var(--dur-fast) var(--ease-out); }
 .beat-line > span {
   position: absolute; inset: 0; background: var(--accent); transform-origin: left;
@@ -410,33 +439,62 @@ button { cursor: pointer; }
 }
 .ctrl:hover { background: var(--ctrl-hover); border-color: var(--accent); }
 .ctrl svg { width: 16px; height: 16px; }
-.story-toggle { width: 38px; height: 38px; flex-basis: 38px; }
-.story-toggle svg { width: 14px; height: 14px; }
+.story-toggle {
+  grid-area: toggle; position: relative; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+  background: var(--ctrl-bg); color: var(--fg); backdrop-filter: blur(8px);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.story-toggle:hover { background: var(--ctrl-hover); }
+.story-toggle > svg:not(.story-ring) { width: 18px; height: 18px; }
+.story-ring { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; pointer-events: none; }
+.story-ring circle { fill: none; }
+.story-ring-track { stroke: var(--ctrl-line); stroke-width: 1.5; transition: stroke var(--dur-fast) var(--ease-out); }
+.story-toggle:hover .story-ring-track { stroke: var(--accent-line); }
+.story-ring-fill { stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+/* The chapter list opens above the controls: every chapter by name, the current one marked. */
+.story-sheet {
+  position: absolute; left: 0; bottom: calc(100% + 10px); z-index: 3; width: min(100%, 300px);
+  max-height: calc(100svh - var(--nav-h) - 110px); overflow-y: auto; overscroll-behavior: contain;
+  padding: 4px 8px 8px; border-radius: 16px; background: var(--menu-bg); border: 1px solid var(--line); box-shadow: 0 16px 40px var(--menu-shadow);
+  animation: menu-in var(--dur-fast) var(--ease-out) both;
+}
+.story-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-left: 10px; font-size: 0.875rem; color: var(--fg-muted); }
+.story-sheet-close { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--fg); transition: color var(--dur-fast) var(--ease-out); }
+.story-sheet-close:hover { color: var(--accent); }
+.story-sheet-close svg { width: 18px; height: 18px; }
+.story-sheet ol { display: grid; gap: 2px; }
+.story-sheet li button {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 44px; padding: 0 12px; border-radius: 10px; text-align: left; color: var(--fg);
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.story-sheet li button:hover { background: var(--pill-hover); }
+.story-sheet li button[aria-current="step"] { background: var(--accent-wash); color: var(--accent); }
+.story-sheet .story-count { color: var(--fg-faint); }
+.story-sheet [aria-current="step"] .story-count { color: inherit; }
 
 @media (max-width: 1000px) {
-  .frame-art { --art-x: 58%; }
   .intro { width: 67%; }
-  .intro p { max-width: 390px; }
+  .intro p:not(.story-meta) { max-width: 390px; }
   .story-actions { gap: 16px 21px; }
 }
 @media (max-width: 800px) {
-  .stage { height: clamp(600px, 100svh, 860px); }
-  .frame-art { --art-x: 66%; }
-  .stage-content { padding-top: 72px; }
+  .stage { min-height: clamp(600px, 100svh, 860px); }
   .intro { width: 71%; }
-  .intro p { max-width: 355px; }
+  .intro p:not(.story-meta) { max-width: 355px; }
   .chapter { max-width: 73%; }
 }
 @media (max-width: 670px) {
-  .stage { height: clamp(600px, 100svh, 760px); }
-  .stage-content { padding-block: 75px 78px; align-items: flex-end; }
+  .stage { min-height: clamp(480px, 100svh, 760px); }
+  .stage-content { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   .intro, .chapter { width: 100%; max-width: 100%; }
   .story-meta { font-size: 0.8125rem; gap: 9px; }
   .story-meta::before { width: 20px; }
-  .story-name { font-size: clamp(3.03rem, 13.05vw, 4.4rem); margin: 16px 0 17px; }
-  .intro p, .chapter p { font-size: 1rem; line-height: 1.5; max-width: 380px; }
-  .chapter h2 { font-size: clamp(2.4rem, 10.5vw, 4.1rem); margin: 19px 0 14px; }
-  .story-actions { margin-top: 22px; gap: 12px 19px; }
+  .story-name { font-size: clamp(2.75rem, 13.05vw, 4.4rem); margin: 14px 0 14px; }
+  .intro p:not(.story-meta), .chapter p:not(.story-meta) { font-size: 1rem; line-height: 1.5; max-width: 380px; }
+  .chapter h2 { font-size: clamp(2.3rem, 10.5vw, 4.1rem); margin: 14px 0 12px; }
+  .chapter .text-link { margin-top: 14px; }
+  .story-actions { margin-top: 20px; gap: 12px 19px; }
   .story-actions .btn { min-height: 46px; padding: 0 19px; font-size: 0.91rem; }
   /* A separate crop for narrow screens: the art sits above the text and fades into the page. */
   .frame-art { top: 0; left: 0; width: 100%; height: 60%; min-width: 0; aspect-ratio: auto; translate: none; object-position: var(--focus, 64%) 50%; }
@@ -448,12 +506,36 @@ button { cursor: pointer; }
       linear-gradient(180deg, var(--shade-m1), transparent 21%, var(--shade-m2) 33%, var(--shade-m3) 68%, var(--bg) 80%),
       linear-gradient(90deg, var(--shade-m4), transparent);
   }
-  .story-hud { gap: 14px; }
+  /* Byte lives in the header on phones, so the controls run the full width: the chapter button and pause on one
+     row, and the eight lines below as tall touch targets. */
+  .story-hud { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "now toggle" "beats beats"; gap: 2px 12px; margin-top: 16px; padding-right: 0; }
   .beats { gap: 4px; }
+  .beat { height: 40px; }
+  .beat-label { display: none; }
 }
 @media (max-width: 365px) {
   .story-meta { font-size: 0.75rem; }
   .story-meta::before { width: 12px; }
+}
+/* Short screens on their side (a phone in landscape): the title on one line and smaller, so the name, the way on and
+   the controls all fit the first screen. */
+@media (max-height: 540px) and (min-width: 671px) {
+  .stage { min-height: max(300px, 100svh); }
+  .stage-content { padding-bottom: 10px; }
+  .story-copy { padding-top: 6px; }
+  .story-name { font-size: clamp(2.2rem, 10svh, 3.4rem); margin: 8px 0 10px; }
+  .story-name > span, .story-name > em { display: inline; }
+  .intro p:not(.story-meta), .chapter p:not(.story-meta) { font-size: 0.95rem; line-height: 1.45; }
+  .chapter { padding: 4px 0; }
+  .chapter h2 { font-size: clamp(1.9rem, 9svh, 3rem); margin: 8px 0; }
+  .chapter h2 .line { display: inline-block; }
+  .chapter .text-link { margin-top: 6px; }
+  .story-actions { margin-top: 14px; }
+  .story-actions .btn { min-height: 44px; }
+  .story-hud { margin-top: 10px; }
+  .beat { height: 32px; }
+  .story-sheet { width: min(100%, 420px); }
+  .story-sheet ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Section heads on smaller screens */

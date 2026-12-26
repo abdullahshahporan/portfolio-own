@@ -6,15 +6,16 @@
 // The chapter art is AI-generated concept illustration from the cinematic kit. The page labels it as such; it is
 // never presented as a photograph of a real place or event.
 
-/** The intro holds longest, so the name and its two links can be read; every chapter after it is one quick shot. */
-export const INTRO_SECONDS = 4;
-export const SHOT_SECONDS = 3;
+/** The intro holds longest, so the name and its sentence can be read. The whole story stays under 40 seconds. */
+export const INTRO_SECONDS = 6;
 
 export type Chapter = {
   id: string;
   /** Short name, used for the chapter's progress line. */
   label: string;
   image: string;
+  /** Seconds on screen. Early chapters are one short line; the later ones carry a little more. */
+  seconds: number;
   /** Horizontal point of interest in the art, in percent, used where a narrow screen crops it. */
   focus: number;
   /** Two-line title. The second line is set in the warm italic. Chapter 0 uses the name instead. */
@@ -26,11 +27,12 @@ export type Chapter = {
 };
 
 export const chapters: readonly Chapter[] = [
-  { id: 'today', label: 'Intro', image: '/story/today.webp', focus: 70 },
+  { id: 'today', label: 'Intro', image: '/story/today.webp', seconds: INTRO_SECONDS, focus: 70 },
   {
     id: 'dhaka',
     label: 'Dhaka',
     image: '/story/dhaka.webp',
+    seconds: 4,
     focus: 84,
     title: ['School days', 'in Dhaka'],
     meta: 'Dhaka, 2011–2012',
@@ -40,6 +42,7 @@ export const chapters: readonly Chapter[] = [
     id: 'khulna',
     label: 'Khulna',
     image: '/story/khulna.webp',
+    seconds: 4,
     focus: 80,
     title: ['From Dhaka', 'to Khulna'],
     meta: 'Khulna, 2012–2019',
@@ -49,6 +52,7 @@ export const chapters: readonly Chapter[] = [
     id: 'college',
     label: 'College',
     image: '/story/college.webp',
+    seconds: 4,
     focus: 72,
     title: ['The science', 'years'],
     meta: 'City College Khulna, 2019–2021',
@@ -58,6 +62,7 @@ export const chapters: readonly Chapter[] = [
     id: 'kuet',
     label: 'KUET',
     image: '/story/kuet.webp',
+    seconds: 5,
     focus: 70,
     title: ['Building for', 'my campus'],
     meta: 'KUET, since 2022',
@@ -68,6 +73,7 @@ export const chapters: readonly Chapter[] = [
     id: 'media',
     label: 'Media',
     image: '/story/media.webp',
+    seconds: 5,
     focus: 78,
     title: ['Behind the', 'camera'],
     meta: 'Campus life, Media Manager',
@@ -77,6 +83,7 @@ export const chapters: readonly Chapter[] = [
     id: 'hackathons',
     label: 'Hackathons',
     image: '/story/hackathons.webp',
+    seconds: 5,
     focus: 72,
     title: ['Working against', 'the clock'],
     meta: 'BCF 2026 and Team Skippers',
@@ -87,6 +94,7 @@ export const chapters: readonly Chapter[] = [
     id: 'research',
     label: 'Research',
     image: '/story/research.webp',
+    seconds: 5,
     focus: 66,
     title: ['Which source', 'can AI trust?'],
     meta: 'RAG security, ongoing',
@@ -96,7 +104,7 @@ export const chapters: readonly Chapter[] = [
 ];
 
 /** Seconds on screen for each chapter, and when each one starts. */
-export const chapterSeconds: readonly number[] = chapters.map((_, i) => (i === 0 ? INTRO_SECONDS : SHOT_SECONDS));
+export const chapterSeconds: readonly number[] = chapters.map((c) => c.seconds);
 export const chapterStarts: readonly number[] = chapterSeconds.map((_, i) => chapterSeconds.slice(0, i).reduce((a, b) => a + b, 0));
 export const STORY_SECONDS = chapterSeconds.reduce((a, b) => a + b, 0);
 

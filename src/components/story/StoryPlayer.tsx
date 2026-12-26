@@ -2,11 +2,11 @@
 
 import Image from 'next/image';
 import {
-  useCallback, useEffect, useLayoutEffect, useRef, useState,
-  type CSSProperties, type FocusEvent, type PointerEvent, type ReactNode,
+  useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore,
+  type CSSProperties, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode,
 } from 'react';
 import { useMotionPref } from '@/components/layout/MotionPreference';
-import { PauseIcon, PlayIcon, ReplayIcon } from '@/components/ui/Icons';
+import { ChevronIcon, CloseIcon, PauseIcon, PlayIcon, ReplayIcon } from '@/components/ui/Icons';
 import { usePageVisible } from '@/components/ui/usePageVisible';
 import { STORY_SECONDS, chapterSeconds, chapterStarts, chapters } from '@/data/journey';
 import { cinematography, coverRect } from '@/lib/cinema';
@@ -17,53 +17,84 @@ const ART_RATIO = 830 / 464;
 const AUTOPLAY_DELAY = 700;
 /** The text of each chapter fades out over its last moments, before the next one rises in. */
 const TEXT_FADE = 0.3;
+/** A sideways swipe of at least this many pixels changes the chapter. */
+const SWIPE = 48;
+/** A pause pressed by the visitor lasts for the tab (reloads included), so the story never starts again by itself. */
+const PAUSE_KEY = 'story-paused';
 const vars = (v: Record<string, string | number>) => v as CSSProperties;
+const two = (n: number) => String(n).padStart(2, '0');
+
+const subscribeNever = () => () => {};
+const pausedBefore = () => {
+  try { return sessionStorage.getItem(PAUSE_KEY) === '1'; } catch { return false; }
+};
+const rememberPause = (paused: boolean) => {
+  try {
+    if (paused) sessionStorage.setItem(PAUSE_KEY, '1');
+    else sessionStorage.removeItem(PAUSE_KEY);
+  } catch { /* storage blocked: the choice lasts for this page view */ }
+};
 
 type Shot = { current: number; previous: number };
 
-// The homepage opener from the cinematic kit: an intro and seven illustrated chapters. Each scene drifts in a slow
-// push-in and keeps moving while it dissolves into the next; a light layer is drawn over the art; each title rises
-// line by line and fades before the next. The story plays by itself and loops, and holds still:
-// - while it is mostly scrolled away, or the tab is hidden;
-// - while the pointer rests on the text, or keyboard focus is on a link in it, so nothing moves under the reader;
-// - after Pause or Escape, until Play.
-// The only controls are thin chapter lines and a small pause button. Under reduced motion it waits for Play and
-// stops at the end. The name and the sentence stay in the accessibility tree while the chapters run; scenes 1 to 7
-// load once playback starts or a chapter is picked.
+// The homepage opener from the cinematic kit: an intro and seven illustrated chapters, 38 seconds in all. Each scene
+// drifts in a slow push-in and keeps moving while it dissolves into the next; a light layer is drawn over the art;
+// each title rises line by line and fades before the next. The way on to the work ("View work", "See the research")
+// stays in one place through every chapter, outside the words that fade.
+// It plays by itself and loops (the button offers Pause from the first frame), and holds still:
+// - while it is mostly scrolled away, the tab is hidden or the chapter list is open;
+// - while the pointer rests on the text, or keyboard focus is on a link in it, so nothing moves under the reader
+//   (a small note says so);
+// - after Pause or Escape, until Play. That pause is remembered for the tab, through reloads.
+// Controls: "03 / 08 Khulna" opens the list of chapters; a line per chapter, filling as it plays, jumps there; a
+// sideways swipe on the picture moves one chapter; the round Pause button's ring fills with the current chapter.
+// Picking a chapter never changes playing or paused. Under reduced motion it waits for Play and stops at the end.
+// The name and the sentence stay in the accessibility tree while the chapters run; scenes 1 to 7 load once
+// playback starts or a chapter is picked.
 export function StoryPlayer({ intro }: { intro: ReactNode }) {
   const { reduced } = useMotionPref();
   const pageVisible = usePageVisible();
+  const pausedEarlier = useSyncExternalStore(subscribeNever, pausedBefore, () => false);
+  const sheetId = useId();
   const [shot, setShot] = useState<Shot>({ current: 0, previous: -1 });
-  // The visitor's own Play or Pause; null means automatic.
+  // The visitor's own Play or Pause in this page view; null means automatic.
   const [choice, setChoice] = useState<boolean | null>(null);
   const [autoReady, setAutoReady] = useState(false);
   const [onScreen, setOnScreen] = useState(false);
   const [focusHeld, setFocusHeld] = useState(false);
   const [hoverHeld, setHoverHeld] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [ended, setEnded] = useState(false);
   const [primed, setPrimed] = useState(false);
 
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const specks = useRef<HTMLCanvasElement>(null);
+  const ring = useRef<SVGCircleElement>(null);
+  const chapterButton = useRef<HTMLButtonElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
   const time = useRef(0);
   const shown = useRef(0);
   const art = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
 
   const chapter = shot.current;
-  const wants = choice ?? (autoReady && !reduced);
-  /** Running as far as the visitor is concerned: the button offers Pause. */
+  const wants = choice ?? (!reduced && !pausedEarlier);
+  /** Running as far as the visitor is concerned (also while autoplay waits to start): the button offers Pause. */
   const active = wants && !ended;
-  const playing = active && onScreen && pageVisible && !focusHeld && !hoverHeld;
+  const reading = focusHeld || hoverHeld;
+  const playing = active && (choice === true || autoReady) && onScreen && pageVisible && !reading && !sheetOpen;
+  const held = active && onScreen && pageVisible && reading && !sheetOpen;
   const away = chapter > 0;
 
-  /** Move the story to `t` seconds: the progress lines and the text fade directly, the chapter through state. */
+  /** Move the story to `t` seconds: the progress lines, the ring and the text fade directly, the chapter through state. */
   const show = useCallback((t: number) => {
     time.current = t;
     const n = beatIndexAt(t, chapterStarts);
-    const left = chapterStarts[n] + chapterSeconds[n] - t;
+    const into = t - chapterStarts[n];
     root.current?.style.setProperty('--t', t.toFixed(3));
-    root.current?.style.setProperty('--copy-alpha', Math.max(0, Math.min(1, left / TEXT_FADE)).toFixed(3));
+    root.current?.style.setProperty('--copy-alpha', Math.max(0, Math.min(1, (chapterSeconds[n] - into) / TEXT_FADE)).toFixed(3));
+    ring.current?.style.setProperty('stroke-dashoffset', (1 - Math.max(0, Math.min(1, into / chapterSeconds[n]))).toFixed(4));
     if (n !== shown.current) {
       shown.current = n;
       setShot((s) => ({ current: n, previous: s.current }));
@@ -86,27 +117,72 @@ export function StoryPlayer({ intro }: { intro: ReactNode }) {
     canvas?.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
   }, []);
 
+  const pause = () => {
+    setChoice(false);
+    rememberPause(true);
+  };
+
   const toggle = () => {
     if (active) {
-      setChoice(false);
+      pause();
       return;
     }
     if (ended || time.current >= STORY_SECONDS - 0.05) show(0);
     setEnded(false);
     setChoice(true);
+    rememberPause(false);
   };
 
-  /** A chapter line: jump there and carry on as before, playing or paused. */
+  /** Jump to a chapter and carry on as before, playing or paused. */
   const choose = (i: number) => {
     setEnded(false);
     setPrimed(true);
     show(chapterStarts[i]);
   };
 
+  const closeSheet = (refocus: boolean) => {
+    setSheetOpen(false);
+    if (refocus) chapterButton.current?.focus();
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key !== 'Escape') return;
+    if (sheetOpen) closeSheet(true);
+    else if (active) pause();
+  };
+
+  // A sideways swipe on the picture or the words moves one chapter, looping round; an upward or downward one is
+  // left to the page (touch-action: pan-y in the CSS), so scrolling is never blocked. Mice and the controls are left out.
+  const onSwipeStart = (e: PointerEvent<HTMLDivElement>) => {
+    const onControls = e.target instanceof Element && e.target.closest('.story-hud');
+    swipe.current = e.pointerType === 'mouse' || onControls ? null : { x: e.clientX, y: e.clientY };
+  };
+  const onSwipeEnd = (e: PointerEvent<HTMLDivElement>) => {
+    const start = swipe.current;
+    swipe.current = null;
+    if (!start) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (Math.abs(dx) < SWIPE || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    choose((chapter + (dx < 0 ? 1 : chapters.length - 1)) % chapters.length);
+  };
+
   useEffect(() => {
     const timer = window.setTimeout(() => setAutoReady(true), AUTOPLAY_DELAY);
     return () => clearTimeout(timer);
   }, []);
+
+  // The chapter list: focus goes to the current chapter; a press outside it closes it.
+  useEffect(() => {
+    if (!sheetOpen) return undefined;
+    sheet.current?.querySelector<HTMLButtonElement>('[aria-current="step"]')?.focus();
+    const onPointer = (event: globalThis.PointerEvent) => {
+      const target = event.target as Node;
+      if (!sheet.current?.contains(target) && !chapterButton.current?.contains(target)) setSheetOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointer);
+    return () => document.removeEventListener('pointerdown', onPointer);
+  }, [sheetOpen]);
 
   // Playback: one animation frame loop, only while playing. It loops back to the intro, except under reduced motion.
   useEffect(() => {
@@ -192,9 +268,15 @@ export function StoryPlayer({ intro }: { intro: ReactNode }) {
       className="story"
       data-playing={playing}
       aria-labelledby="story-title"
-      onKeyDown={(e) => { if (e.key === 'Escape') setChoice(false); }}
+      onKeyDown={onKeyDown}
     >
-      <div ref={stage} className="stage">
+      <div
+        ref={stage}
+        className="stage"
+        onPointerDown={onSwipeStart}
+        onPointerUp={onSwipeEnd}
+        onPointerCancel={() => { swipe.current = null; }}
+      >
         <div className="frames" aria-hidden="true">
           {chapters.map((c, i) => (
             <div key={c.id} className="frame" data-n={i} data-state={frameState(i)} style={vars({ '--shot': `${chapterSeconds[i]}s` })}>
@@ -208,7 +290,7 @@ export function StoryPlayer({ intro }: { intro: ReactNode }) {
                   sizes="(max-width: 670px) 170vw, 120vw"
                   loading="eager"
                   fetchPriority={i === 0 ? 'high' : 'auto'}
-                  style={vars({ '--focus': `${c.focus}%` })}
+                  style={vars({ '--focus': `${c.focus}%`, '--fx': c.focus / 100 })}
                 />
               )}
             </div>
@@ -220,31 +302,52 @@ export function StoryPlayer({ intro }: { intro: ReactNode }) {
         <div className="grain" aria-hidden="true" />
 
         <div className="stage-content container-x">
-          {/* Out of sight while a chapter shows, but never out of the accessibility tree: the page's h1 lives here. */}
-          <div className="intro latest" data-away={away} {...holdProps}>
-            {intro}
-            <div className="story-actions" hidden={away}>
-              <a className="btn btn-primary" href="#projects">View work</a>
-              <a className="text-link" href="#research">See the research</a>
+          <div className="story-copy">
+            {/* Out of sight while a chapter shows, but never out of the accessibility tree: the page's h1 lives here. */}
+            <div className="intro latest" data-away={away} {...holdProps}>
+              {intro}
+            </div>
+
+            {/* Always present; it announces each chapter only while the story is paused, so playback stays quiet. */}
+            <div className="chapter" aria-live={playing ? 'off' : 'polite'} {...holdProps}>
+              {chapter > 0 && current.title && (
+                <div key={current.id} className="scene-text">
+                  <p className="story-meta">{current.meta}</p>
+                  <h2>
+                    <span className="line"><span>{current.title[0]}</span></span>{' '}
+                    <em className="line"><span>{current.title[1]}</span></em>
+                  </h2>
+                  <p>{current.text}</p>
+                  {current.link && <a className="text-link" href={current.link.href}>{current.link.label}</a>}
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Always present; it announces each chapter only while the story is paused, so playback stays quiet. */}
-          <div className="chapter" aria-live={playing ? 'off' : 'polite'} {...holdProps}>
-            {chapter > 0 && current.title && (
-              <div key={current.id} className="scene-text">
-                <p className="story-meta">{current.meta}</p>
-                <h2>
-                  <span className="line"><span>{current.title[0]}</span></span>{' '}
-                  <em className="line"><span>{current.title[1]}</span></em>
-                </h2>
-                <p>{current.text}</p>
-                {current.link && <a className="text-link" href={current.link.href}>{current.link.label}</a>}
-              </div>
-            )}
+          <div className="story-actions">
+            <a className="btn btn-primary" href="#projects">View work</a>
+            <a className="text-link" href="#research">See the research</a>
           </div>
 
           <div className="story-hud needs-js" data-byte-avoid="">
+            <div className="story-now">
+              <button
+                ref={chapterButton}
+                type="button"
+                className="story-chapter"
+                aria-expanded={sheetOpen}
+                aria-controls={sheetOpen ? sheetId : undefined}
+                aria-haspopup="dialog"
+                onClick={() => setSheetOpen((o) => !o)}
+              >
+                <span className="sr-only">Chapter </span>
+                <span className="story-count">{two(chapter + 1)} / {two(chapters.length)}</span>
+                <span className="story-chapter-name">{current.label}</span>
+                <ChevronIcon />
+              </button>
+              {held && <span className="story-held">Held to read</span>}
+            </div>
+
             <ol className="beats" aria-label="Chapters">
               {chapters.map((c, i) => (
                 <li key={c.id}>
@@ -262,9 +365,40 @@ export function StoryPlayer({ intro }: { intro: ReactNode }) {
                 </li>
               ))}
             </ol>
-            <button type="button" className="ctrl story-toggle" aria-label={label} onClick={toggle}>
+
+            <button type="button" className="story-toggle" aria-label={label} onClick={toggle}>
+              {/* A full circle always, and over it the current chapter's progress. */}
+              <svg className="story-ring" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+                <circle className="story-ring-track" cx="24" cy="24" r="21.5" />
+                <circle ref={ring} className="story-ring-fill" cx="24" cy="24" r="21.5" pathLength={1} />
+              </svg>
               {active ? <PauseIcon /> : ended ? <ReplayIcon /> : <PlayIcon />}
             </button>
+
+            {sheetOpen && (
+              <div ref={sheet} id={sheetId} className="story-sheet" role="dialog" aria-label="Chapters">
+                <div className="story-sheet-head">
+                  <p>Chapters</p>
+                  <button type="button" className="story-sheet-close" aria-label="Close the chapter list" onClick={() => closeSheet(true)}>
+                    <CloseIcon />
+                  </button>
+                </div>
+                <ol>
+                  {chapters.map((c, i) => (
+                    <li key={c.id}>
+                      <button
+                        type="button"
+                        aria-current={i === chapter ? 'step' : undefined}
+                        onClick={() => { choose(i); closeSheet(true); }}
+                      >
+                        <span className="story-count">{two(i + 1)}</span>
+                        {c.label}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
           </div>
         </div>
       </div>
