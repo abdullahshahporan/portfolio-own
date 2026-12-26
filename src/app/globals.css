@@ -587,13 +587,30 @@ button { cursor: pointer; }
 .source-check h3 { font-size: 1.25rem; letter-spacing: -0.02em; margin-bottom: 4px; }
 .source-row { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 20px; padding: 18px 0; border-bottom: 1px solid var(--line); color: var(--source-fg); }
 .source-row strong { font-size: 1.15rem; font-weight: 400; color: var(--fg); }
-.source-row mark { background: none; color: var(--accent); }
-.source-answer { min-height: 90px; padding: 20px 0; font-size: 1.1rem; }
+/* The changed line is marked like a highlighter pen: the wash sweeps in under it from the left. */
+.source-row mark { position: relative; isolation: isolate; background: none; color: var(--accent); }
+.source-row mark::before {
+  content: ""; position: absolute; inset: -2px -5px; z-index: -1; border-radius: 5px; pointer-events: none;
+  background: var(--accent-wash); border-bottom: 2px solid var(--accent);
+  transform-origin: left; animation: mark-sweep 560ms var(--ease-out) both;
+}
+.source-answer { min-height: 90px; padding: 20px 0; font-size: 1.1rem; transition: color var(--dur) var(--ease-out); }
+.source-answer[data-agree="false"] { color: var(--warn); }
+.source-answer > span { display: inline-block; animation: source-in 420ms var(--ease-out) both; }
 .switch {
+  position: relative;
   min-height: 44px; padding: 10px 18px; border-radius: 24px; border: 1px solid var(--switch-line); background: var(--switch-bg); font-size: 0.92rem;
   transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 .switch:hover { border-color: var(--accent); color: var(--accent); }
+/* Each time the source check is scrolled to, a ring goes out from its button twice: this one is for trying. */
+.switch::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; border: 1px solid var(--accent); opacity: 0; pointer-events: none;
+}
+.source-check[data-in="true"] .switch::after { animation: switch-ping 1.2s var(--ease-out) 700ms 2; }
+@keyframes mark-sweep { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes source-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes switch-ping { from { opacity: 0.9; transform: none; } to { opacity: 0; transform: scale(1.1, 1.45); } }
 .source-check .note { margin-top: 13px; }
 @media (max-width: 1000px) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 800px) { .research-grid { grid-template-columns: 100%; } }
