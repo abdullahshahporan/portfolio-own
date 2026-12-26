@@ -12,7 +12,8 @@ const links = [
 ];
 
 // The contact section closes every page, so "Get in touch" always lands here: the addresses, a copy button and a
-// message form that opens the visitor's own email app. Then the section links, credits and the two toggles.
+// message form that opens the visitor's own email app. Then the section links and credits. Addresses wrap rather
+// than cut off, so the whole email can be read on the narrowest phone.
 export function Footer() {
   return (
     <footer id={contactLink.id} className="site-footer" aria-labelledby="contact-title">
@@ -28,7 +29,7 @@ export function Footer() {
                 <Reveal as="li" key={label} delay={0.08 + i * 0.07}>
                   <a href={href} className="panel contact-link" {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}>
                     <span className="contact-icon"><Icon /></span>
-                    <span className="grid min-w-0"><strong>{label}</strong><span className="muted truncate">{value}</span></span>
+                    <span className="grid min-w-0"><strong>{label}</strong><span className="muted contact-value">{value}</span></span>
                   </a>
                 </Reveal>
               ))}

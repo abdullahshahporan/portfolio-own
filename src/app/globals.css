@@ -683,7 +683,11 @@ a.skill:hover, a.skill:focus-visible { border-color: var(--accent); color: var(-
   .tabs { gap: 4px; padding: 4px; }
   .tab { padding: 0 12px; font-size: 0.875rem; }
 }
-@media (max-width: 359px) { .tab { padding: 0 9px; } }
+/* The narrowest phones: four equal buttons on two rows, rather than one left alone on a second line. */
+@media (max-width: 359px) {
+  .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; border-radius: 24px; }
+  .tab { min-height: 44px; padding: 0 9px; }
+}
 
 /* Segmented tabs (default look of the Tabs component) */
 .seg { display: inline-flex; flex-wrap: wrap; width: fit-content; max-width: 100%; gap: 4px; padding: 4px; border-radius: 100px; border: 1px solid var(--line); background: var(--bg-deep); }
@@ -754,6 +758,7 @@ a.contact-link:hover .contact-icon { border-color: var(--accent-line); backgroun
   transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
 .contact-icon svg { width: 22px; height: 22px; }
+.contact-value { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 
 /* ── Case study architecture: nodes joined by a warm connector ── */
 .arch { display: grid; gap: 14px; }
