@@ -22,7 +22,7 @@ const REACH = furthestStation(FRAMES, filmStations.map((s) => s.cam));
 const STEPS = filmBeats.flatMap((b, i) => (b.id.startsWith('part-') ? [] : [{ beat: i, part: FRAMES[i].part, caption: b.set.caption ?? '' }]));
 const STEP_AT = filmBeats.map((_, i) => STEPS.findIndex((s) => s.beat === i));
 /** How long the transcript's own highlight rests on each step while the film is not playing. */
-const READ_STEP_MS = 1700;
+const READ_STEP_MS = 1100;
 const vars = (v: Record<string, number>) => v as CSSProperties;
 const paper = research.citations.RAGuard;
 

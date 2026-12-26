@@ -286,7 +286,7 @@
 .ft-part {
   --tone: var(--accent); --tone-line: var(--accent-line); --tone-wash: var(--accent-wash);
   position: relative; padding: 18px 16px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface);
-  animation: ft-rise 620ms var(--ease-rise) both; animation-delay: calc(var(--p) * 110ms);
+  animation: ft-rise 480ms var(--ease-rise) both; animation-delay: calc(var(--p) * 60ms);
   transition: border-color var(--dur) var(--ease-out);
 }
 .ft-part[data-part="2"] { --tone: var(--warn); --tone-line: var(--warn-line); --tone-wash: var(--warn-wash); }
@@ -297,34 +297,27 @@
   display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%;
   background: var(--tone); color: var(--accent-ink); font-size: 0.8rem; font-variant-numeric: tabular-nums;
 }
-/* The steps hang on a line drawn down the card; each number sits on it in a ring of the part's colour. */
-.ft-part ol { position: relative; display: grid; gap: 2px; margin-top: 12px; list-style: none; counter-reset: step; }
-.ft-part ol::before {
-  content: ""; position: absolute; left: 11px; top: 16px; bottom: 16px; width: 2px; border-radius: 2px; background: var(--tone-line);
-  transform-origin: top; animation: ft-draw 900ms var(--ease-out) both; animation-delay: calc(var(--p) * 110ms + 200ms);
-}
-.ft-part li {
-  counter-increment: step;
-  animation: ft-step 480ms var(--ease-out) both; animation-delay: calc(var(--p) * 110ms + 260ms + var(--i) * 70ms);
-}
+/* The steps: plain rows with a thin bar of the part's colour down their left edge. The step on screen fills whole
+   with the part's colour, swept in from the left, its text turning dark; a hovered one only takes a light wash. */
+.ft-part ol { display: grid; gap: 4px; margin-top: 12px; list-style: none; }
+.ft-part li { animation: ft-step 380ms var(--ease-out) both; animation-delay: calc(var(--p) * 60ms + 120ms + var(--i) * 35ms); }
 .ft-step {
-  position: relative; display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 6px 10px 6px 0; border-radius: 10px;
+  position: relative; isolation: isolate; display: block; width: 100%; padding: 8px 12px 8px 14px; border-radius: 10px; overflow: hidden;
   text-align: left; line-height: 1.5; color: var(--fg-muted); cursor: pointer;
-  transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+  transition: color 220ms var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
 .ft-step::before {
-  content: counter(step); position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 24px; height: 24px;
-  border-radius: 50%; border: 1px solid var(--tone-line); background: var(--film-bg); font-size: 0.72rem; color: var(--tone);
-  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+  content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: var(--tone-line);
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
-/* The step on screen (or under the pointer): a wash in the part's colour, the number filled, and a ring going out. */
-.ft-step:hover, li[data-on="true"] > .ft-step { color: var(--fg); background: var(--tone-wash); }
-.ft-step:hover::before, li[data-on="true"] > .ft-step::before { background: var(--tone); border-color: var(--tone); color: var(--accent-ink); }
 .ft-step::after {
-  content: ""; position: absolute; left: 0; top: 6px; width: 24px; height: 24px; border-radius: 50%;
-  border: 1px solid var(--tone); opacity: 0; pointer-events: none;
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--tone); pointer-events: none;
+  transform: scaleX(0); transform-origin: left; transition: transform 360ms var(--ease-out);
 }
-li[data-on="true"] > .ft-step::after { animation: ft-ring 1.6s var(--ease-out) infinite; }
+.ft-step:hover { color: var(--fg); background: var(--tone-wash); }
+li[data-on="true"] > .ft-step { color: var(--accent-ink); }
+li[data-on="true"] > .ft-step::after { transform: none; }
+li[data-on="true"] > .ft-step::before { opacity: 0; }
 .ft-part[data-on="true"] { border-color: var(--tone-line); }
 @media (max-width: 900px) { .ft-parts { grid-template-columns: minmax(0, 1fr); } }
 .film-note a { color: var(--fg-muted); }
@@ -432,6 +425,5 @@ li[data-on="true"] > .ft-step::after { animation: ft-ring 1.6s var(--ease-out) i
 @keyframes ft-step { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
 @keyframes ft-ping { from { opacity: 0.9; transform: none; } to { opacity: 0; transform: scale(1.12, 1.5); } }
 @keyframes ft-breathe { from { opacity: 0.25; transform: scale(0.94); } to { opacity: 1; transform: scale(1.04); } }
-@keyframes ft-ring { from { opacity: 0.9; transform: scale(0.9); } to { opacity: 0; transform: scale(1.7); } }
 @keyframes ft-draw { from { transform: scaleY(0); } to { transform: none; } }
 @keyframes fs-title { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
