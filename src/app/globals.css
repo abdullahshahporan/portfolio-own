@@ -1178,16 +1178,6 @@ html.lenis { scroll-behavior: auto !important; }
 .vm-track { display: flex; width: max-content; will-change: transform; }
 .vm-set { display: flex; flex: none; align-items: center; }
 .vm-item { flex: none; display: inline-flex; align-items: center; white-space: nowrap; }
-/* The band under the story: project names large, alternately solid and outlined, and their stack under them. */
-.vm-band { padding-block: clamp(26px, 4vw, 50px); border-block: 1px solid var(--line); }
-.vm-band .vm-row:first-child .vm-item {
-  gap: 0.42em; padding-right: 0.42em;
-  font: italic 400 clamp(2.4rem, 6vw, 5.4rem)/1.12 var(--font-serif); letter-spacing: -0.04em; color: var(--fg);
-}
-.vm-band .vm-row:first-child .vm-item:nth-child(even) { color: transparent; -webkit-text-stroke: 1px var(--fg-muted); }
-.vm-band .vm-item::after { content: ""; flex: none; width: 0.17em; height: 0.17em; background: var(--accent); transform: rotate(45deg); }
-.vm-band .vm-row:nth-child(2) .vm-item { gap: 1.1em; padding-right: 1.1em; font-size: clamp(0.95rem, 1.5vw, 1.25rem); color: var(--fg-muted); }
-.vm-band .vm-row:nth-child(2) .vm-item::after { width: 6px; height: 6px; background: var(--accent-line); }
 /* The tools strip above the skill groups: pills. */
 .vm-tools .vm-item {
   margin-right: 10px; padding: 8px 16px; border-radius: 100px; border: 1px solid var(--line);
