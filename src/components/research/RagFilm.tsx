@@ -1,5 +1,6 @@
 'use client';
 
+import { useInView } from 'motion/react';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useMotionPref } from '@/components/layout/MotionPreference';
 import { ChevronIcon, PauseIcon, PlayIcon, ReplayIcon, ShieldIcon } from '@/components/ui/Icons';
@@ -16,6 +17,12 @@ const FRAMES: readonly Frame[] = resolveFrames(FILM_BASE, filmBeats);
 const STARTS = filmBeats.map((b) => b.at);
 const PART_ENDS = filmParts.map((p, i) => filmParts[i + 1]?.at ?? FILM_SECONDS);
 const REACH = furthestStation(FRAMES, filmStations.map((s) => s.cam));
+// The written version's steps: every beat but the part title cards. STEP_AT gives the step on screen at each beat
+// (-1 under a title card), so the transcript can light the line the film is showing.
+const STEPS = filmBeats.flatMap((b, i) => (b.id.startsWith('part-') ? [] : [{ beat: i, part: FRAMES[i].part, caption: b.set.caption ?? '' }]));
+const STEP_AT = filmBeats.map((_, i) => STEPS.findIndex((s) => s.beat === i));
+/** How long the transcript's own highlight rests on each step while the film is not playing. */
+const READ_STEP_MS = 2600;
 const vars = (v: Record<string, number>) => v as CSSProperties;
 const paper = research.citations.RAGuard;
 
@@ -28,6 +35,9 @@ const paper = research.citations.RAGuard;
 // the film cuts between stations, a tracker over the picture lights the station in action and fills as each part
 // moves along the pipeline. Under reduced motion it still plays by itself, as plain cuts with the camera still. The
 // scene is decorative to assistive technology: each caption carries the meaning, and the transcript below holds them.
+// The transcript's button is always lit (and pulses while closed). Open, it lights the step the film is showing; when
+// the film is not playing it walks through the steps by itself while it is on screen. A tap on a step brings the
+// film into view and plays it from there.
 export function RagFilm() {
   const { reduced } = useMotionPref();
   const pageVisible = usePageVisible();
@@ -45,6 +55,7 @@ export function RagFilm() {
   const frame = useRef<HTMLDivElement>(null);
   const screen = useRef<HTMLDivElement>(null);
   const caption = useRef<HTMLParagraphElement>(null);
+  const transcript = useRef<HTMLDetailsElement>(null);
   const time = useRef(0);
   const shown = useRef(0);
 
@@ -53,6 +64,23 @@ export function RagFilm() {
   // Automatic play waits until the film can be read; a pressed play button only needs it to be visible.
   const playing = active && pageVisible && (choice === true ? ratio > 0 : readable);
   const f = FRAMES[beat];
+
+  // The transcript's highlight: the film's step while it plays, otherwise its own walk, picked up where the film was.
+  const [readOpen, setReadOpen] = useState(false);
+  const [walk, setWalk] = useState(0);
+  const [wasPlaying, setWasPlaying] = useState(playing);
+  const readInView = useInView(transcript, { amount: 0.2 });
+  if (wasPlaying !== playing) {
+    setWasPlaying(playing);
+    if (!playing && STEP_AT[beat] >= 0) setWalk(STEP_AT[beat]);
+  }
+  const walking = readOpen && readInView && pageVisible && !playing;
+  useEffect(() => {
+    if (!walking) return undefined;
+    const id = window.setInterval(() => setWalk((w) => (w + 1) % STEPS.length), READ_STEP_MS);
+    return () => clearInterval(id);
+  }, [walking]);
+  const lit = playing ? STEP_AT[beat] : readOpen ? walk : -1;
 
   /** Move the film to `t` seconds: the part lines directly, the scene through state when the beat changes. */
   const show = useCallback((t: number) => {
@@ -164,6 +192,14 @@ export function RagFilm() {
   const tapPicture = () => {
     setFlash((was) => ({ n: (was?.n ?? 0) + 1, play: !active }));
     toggle();
+  };
+  /** A tap on a written step: show the film from that step, in view. */
+  const watch = (k: number) => {
+    setWalk(k);
+    show(STARTS[STEPS[k].beat]);
+    setEnded(false);
+    setChoice(true);
+    screen.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
   };
   const label = active ? 'Pause the explainer' : ended ? 'Replay the explainer' : 'Play the explainer';
 
@@ -329,15 +365,20 @@ export function RagFilm() {
 
       {/* The written version. Opening it plays its entrance (CSS, film.css): the three parts rise one after another,
           each in its part's colour, a line draws down each, and the steps slide in along it. */}
-      <details className="film-transcript">
+      <details ref={transcript} className="film-transcript" onToggle={(e) => setReadOpen(e.currentTarget.open)}>
         <summary>Read the explainer as text<ChevronIcon /></summary>
+        <p className="ft-hint">The step on screen lights up. Tap a step to watch it in the film.</p>
         <div className="ft-parts">
           {filmParts.map((p, pi) => (
-            <div key={p.part} className="ft-part" data-part={p.part} style={vars({ '--p': pi })}>
+            <div key={p.part} className="ft-part" data-part={p.part} data-on={lit >= 0 && STEPS[lit].part === p.part} style={vars({ '--p': pi })}>
               <h4><span className="ft-n" aria-hidden="true">{p.part}</span><span className="sr-only">Part {p.part}: </span>{p.title}</h4>
               <ol>
-                {filmBeats.filter((b, i) => FRAMES[i].part === p.part && !b.id.startsWith('part-')).map((b, i) => (
-                  <li key={b.id} style={vars({ '--i': i })}>{b.set.caption}</li>
+                {STEPS.map((s, k) => ({ s, k })).filter(({ s }) => s.part === p.part).map(({ s, k }, i) => (
+                  <li key={s.beat} style={vars({ '--i': i })} data-on={k === lit}>
+                    <button type="button" className="ft-step" aria-current={k === lit ? 'step' : undefined} onClick={() => watch(k)}>
+                      {s.caption}
+                    </button>
+                  </li>
                 ))}
               </ol>
             </div>
