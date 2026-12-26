@@ -298,25 +298,21 @@
   background: var(--tone); color: var(--accent-ink); font-size: 0.8rem; font-variant-numeric: tabular-nums;
 }
 /* The steps: plain rows with a thin bar of the part's colour down their left edge. The step on screen fills whole
-   with the part's colour, swept in from the left, its text turning dark; a hovered one only takes a light wash. */
+   with the part's colour and its text turns dark, both in one 240 ms change, so the words stay readable throughout;
+   a hovered step only takes a light wash. */
 .ft-part ol { display: grid; gap: 4px; margin-top: 12px; list-style: none; }
 .ft-part li { animation: ft-step 380ms var(--ease-out) both; animation-delay: calc(var(--p) * 60ms + 120ms + var(--i) * 35ms); }
 .ft-step {
-  position: relative; isolation: isolate; display: block; width: 100%; padding: 8px 12px 8px 14px; border-radius: 10px; overflow: hidden;
+  position: relative; display: block; width: 100%; padding: 8px 12px 8px 14px; border-radius: 10px;
   text-align: left; line-height: 1.5; color: var(--fg-muted); cursor: pointer;
-  transition: color 220ms var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+  transition: color 240ms var(--ease-out), background-color 240ms var(--ease-out);
 }
 .ft-step::before {
   content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: var(--tone-line);
-  transition: opacity var(--dur-fast) var(--ease-out);
+  transition: opacity 240ms var(--ease-out);
 }
-.ft-step::after {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--tone); pointer-events: none;
-  transform: scaleX(0); transform-origin: left; transition: transform 360ms var(--ease-out);
-}
-.ft-step:hover { color: var(--fg); background: var(--tone-wash); }
-li[data-on="true"] > .ft-step { color: var(--accent-ink); }
-li[data-on="true"] > .ft-step::after { transform: none; }
+.ft-step:hover { color: var(--fg); background-color: var(--tone-wash); }
+li[data-on="true"] > .ft-step { color: var(--accent-ink); background-color: var(--tone); }
 li[data-on="true"] > .ft-step::before { opacity: 0; }
 .ft-part[data-on="true"] { border-color: var(--tone-line); }
 @media (max-width: 900px) { .ft-parts { grid-template-columns: minmax(0, 1fr); } }
@@ -405,6 +401,48 @@ li[data-on="true"] > .ft-step::before { opacity: 0; }
   .film-end { top: auto; bottom: 16px; gap: 8px; }
   .film-end .btn { padding: 0 15px; font-size: 0.875rem; }
   .film-end .btn svg { width: 16px; height: 16px; }
+}
+/* Short portrait phones (320 x 568 and the like): a little less room above and below the stations, so the controls,
+   the picture and its subtitles fit under the header together. */
+@media (max-width: 560px) and (max-height: 640px) {
+  .fs { --row: 28px; padding-top: 58px; padding-bottom: 92px; }
+  .film-track { top: 14px; }
+}
+/* A phone held sideways: the title and controls move to a column on the left and the picture takes the rest, sized
+   to fit the short screen under the header with its subtitles. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1180px) {
+  .film { grid-template-columns: minmax(150px, 0.32fr) minmax(0, 1fr); column-gap: 18px; align-items: start; }
+  .film-top { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; justify-content: flex-start; gap: 12px; }
+  .film-title { font-size: 1.1rem; }
+  .film-nav, .film-parts { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
+  .film-frame { grid-column: 2; grid-row: 1; }
+  .film-transcript, .film-note { grid-column: 1 / -1; }
+  .fs { --row: 20px; --gap: 3px; padding: 48px 16px 58px; }
+  .fs-col { gap: 6px; }
+  .fs-docs { gap: 4px; }
+  .fs-doc { min-height: 34px; padding: 6px 8px 9px; }
+  .fs-doc span { display: none; }
+  .fs-item { font-size: 0.72rem; }
+  .fs-ppl { height: 12px; }
+  .fs-core { width: 54px; height: 54px; margin: 2px 0; }
+  .fs-answer strong { font-size: 1.35rem; }
+  .fs-question { padding: 10px 14px; }
+  .film-track { top: 10px; }
+  .film-track span { font-size: 0.7rem; }
+  .film-caption { bottom: 10px; font-size: 0.9rem; line-height: 1.35; }
+  .film-caption span { padding: 4px 12px; }
+  .film-frame:has(.film-end) .film-caption { visibility: hidden; }
+  .film-end { top: auto; bottom: 10px; gap: 8px; }
+  /* The parts by number and one-word name, in a column; their full names stay for screen readers. */
+  .film-part { padding: 0 14px 0 7px; }
+  .film-part-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .film-part-short { display: inline; }
+  .film-part::after { left: 10px; right: 10px; }
+}
+@media (orientation: landscape) and (max-height: 380px) and (max-width: 1180px) {
+  .fs { --row: 18px; padding: 42px 14px 50px; }
+  .fs-doc { min-height: 30px; }
+  .fs-core { width: 48px; height: 48px; }
 }
 }
 

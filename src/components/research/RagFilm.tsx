@@ -35,9 +35,10 @@ const paper = research.citations.RAGuard;
 // the film cuts between stations, a tracker over the picture lights the station in action and fills as each part
 // moves along the pipeline. Under reduced motion it still plays by itself, as plain cuts with the camera still. The
 // scene is decorative to assistive technology: each caption carries the meaning, and the transcript below holds them.
-// The transcript's button is a solid accent pill whose glow keeps brightening and dimming, with a ring going out. Open, it lights the step the film is showing; when
-// the film is not playing it walks through the steps by itself while it is on screen. A tap on a step brings the
-// film into view and plays it from there.
+// The transcript's button is a solid accent pill whose glow keeps brightening and dimming, with a ring going out.
+// Open, it lights the step the film is showing, and stays on it while the visitor has paused the film or it has
+// ended; only while the film is held by itself (scrolled away) does the highlight walk through the steps alone.
+// A tap on a step brings the film's controls and picture into view under the header and plays it from there.
 export function RagFilm() {
   const { reduced } = useMotionPref();
   const pageVisible = usePageVisible();
@@ -74,13 +75,28 @@ export function RagFilm() {
     setWasPlaying(playing);
     if (!playing && STEP_AT[beat] >= 0) setWalk(STEP_AT[beat]);
   }
-  const walking = readOpen && readInView && pageVisible && !playing;
+  // Paused by the visitor or finished: the transcript stays on the film's line, so the two never disagree.
+  const followFilm = playing || choice === false || ended;
+  const walking = readOpen && readInView && pageVisible && !followFilm;
   useEffect(() => {
     if (!walking) return undefined;
     const id = window.setInterval(() => setWalk((w) => (w + 1) % STEPS.length), READ_STEP_MS);
     return () => clearInterval(id);
   }, [walking]);
-  const lit = playing ? STEP_AT[beat] : readOpen ? walk : -1;
+  const lit = followFilm ? STEP_AT[beat] : readOpen ? walk : -1;
+
+  /**
+   * Scroll so the film's controls and the top of its picture sit just under the fixed header (whichever is higher:
+   * the controls on most screens, the picture in the side-by-side layout of a phone held sideways).
+   */
+  const bringIntoView = useCallback(() => {
+    const nav = root.current?.querySelector('.film-nav');
+    const box = frame.current;
+    if (!nav || !box) return;
+    const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 0;
+    const top = Math.min(nav.getBoundingClientRect().top, box.getBoundingClientRect().top);
+    window.scrollTo({ top: window.scrollY + top - header - 10, behavior: reduced ? 'auto' : 'smooth' });
+  }, [reduced]);
 
   /** Move the film to `t` seconds: the part lines directly, the scene through state when the beat changes. */
   const show = useCallback((t: number) => {
@@ -150,7 +166,7 @@ export function RagFilm() {
   // Byte's "Explain RAG": bring the film into view and play it from the start. From another page Byte leaves a flag.
   useEffect(() => {
     const play = () => {
-      screen.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+      bringIntoView();
       show(0);
       setEnded(false);
       setChoice(true);
@@ -167,7 +183,7 @@ export function RagFilm() {
       window.removeEventListener(PLAY_FILM, play);
       clearTimeout(timer);
     };
-  }, [reduced, show]);
+  }, [bringIntoView, show]);
 
   const toggle = () => {
     if (active) {
@@ -199,7 +215,7 @@ export function RagFilm() {
     show(STARTS[STEPS[k].beat]);
     setEnded(false);
     setChoice(true);
-    screen.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+    bringIntoView();
   };
   const label = active ? 'Pause the explainer' : ended ? 'Replay the explainer' : 'Play the explainer';
 
