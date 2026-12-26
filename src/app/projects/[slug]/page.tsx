@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { projectBySlug, projects } from '@/data/projects';
@@ -51,8 +52,8 @@ export default async function CaseStudy({ params }: PageProps<'/projects/[slug]'
       <Reveal delay={0.1} className="mt-12">
         <figure className="grid gap-3">
           <div
-            className={`card-media panel !rounded-[var(--radius)] !border ${v.kind === 'image' ? '' : 'case-figure'}`}
-            style={v.kind === 'image' ? { aspectRatio: `${v.width} / ${v.height}` } : undefined}
+            className={`card-media panel !rounded-[var(--radius)] !border ${v.kind === 'image' ? 'case-shot' : 'case-figure'}`}
+            style={v.kind === 'image' ? ({ '--ratio': `${v.width} / ${v.height}` } as CSSProperties) : undefined}
           >
             {v.kind === 'image' && v.motion ? (
               <Walkthrough still={<ProjectVisual project={project} sizes="(min-width: 1440px) 1280px, 92vw" />} src={v.motion} alt={`Recorded walkthrough of ${project.title}`} />
@@ -64,8 +65,10 @@ export default async function CaseStudy({ params }: PageProps<'/projects/[slug]'
         </figure>
       </Reveal>
 
-      <div className="mt-16 grid gap-14 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]">
-        <div className="grid content-start gap-14">
+      {/* Every track can shrink below its content (minmax(0, 1fr) and min-w-0), so nothing wider, such as the TV
+          board, can stretch the column past a phone screen. */}
+      <div className="mt-16 grid grid-cols-[minmax(0,1fr)] gap-14 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-14">
           <Reveal as="section" aria-labelledby="overview">
             <h2 id="overview" className="mb-4 text-[var(--text-h3)]">Overview</h2>
             <p className="muted">{project.summary}</p>
@@ -106,10 +109,10 @@ export default async function CaseStudy({ params }: PageProps<'/projects/[slug]'
             <Reveal as="section" aria-labelledby="tv">
               <h2 id="tv" className="mb-4 text-[var(--text-h3)]">The department TV</h2>
               <p className="muted mb-6">
-                The same database drives a TV display for the department&apos;s monitors. This is every room at 10:00
-                once the lab from the homepage demo is booked in Room 205.
+                The same database drives a TV display for the department&apos;s monitors. Here&apos;s what the department
+                display shows when Room 205 is booked for a lab.
               </p>
-              <figure className="grid gap-3">
+              <figure className="grid min-w-0 gap-3">
                 <div className="tv-board">
                   <h3><span>Rooms at 10:00</span><span>Tuesday</span></h3>
                   <ul>
@@ -123,7 +126,7 @@ export default async function CaseStudy({ params }: PageProps<'/projects/[slug]'
           )}
         </div>
 
-        <aside className="grid content-start gap-6">
+        <aside className="grid min-w-0 content-start gap-6">
           <Reveal className="panel grid gap-4 p-6">
             <h2 className="text-lg">Built with</h2>
             <ul className="flex flex-wrap gap-2">{project.stack.map((t) => <li key={t} className="chip">{t}</li>)}</ul>

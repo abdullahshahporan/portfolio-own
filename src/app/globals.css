@@ -696,13 +696,36 @@ a.skill:hover, a.skill:focus-visible { border-color: var(--accent); color: var(-
 .seg-btn[aria-selected="true"] { color: var(--accent-ink); background: var(--accent); font-weight: 700; }
 
 /* The department TV, on the portal's case study (sample data) */
-.tv-board { display: grid; gap: 10px; width: 100%; max-width: 520px; aspect-ratio: 16 / 9; align-content: start; padding: 18px 22px; border: 8px solid var(--demo-bezel); border-radius: 12px; background: var(--demo-screen); }
+/* min-width: 0, because a box with an aspect ratio otherwise takes its rows' height times 16/9 as its narrowest width
+   (520 px), which pushed the case study past phone screens. */
+.tv-board { box-sizing: border-box; display: grid; gap: 10px; width: min(100%, 520px); min-width: 0; aspect-ratio: 16 / 9; align-content: start; padding: 18px 22px; border: 8px solid var(--demo-bezel); border-radius: 12px; background: var(--demo-screen); }
+.tv-board > * { min-width: 0; }
 .tv-board h3 { display: flex; justify-content: space-between; gap: 12px; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; }
 .tv-board ul { display: grid; gap: 6px; }
 .tv-board li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 12px; border-radius: 8px; background: var(--surface-2); font-size: 0.9rem; color: var(--fg-muted); }
 .tv-board li[data-state="mine"] { background: var(--accent-wash); color: var(--accent); outline: 1px solid var(--accent-line); }
 .tv-board li[data-state="free"] > span:last-child { color: var(--fg-faint); }
+/* Phones: the board grows to fit its rows, and a long room status wraps under the room. */
+@media (max-width: 48rem) {
+  .tv-board { aspect-ratio: auto; padding: 14px; }
+  .tv-board h3, .tv-board li { flex-wrap: wrap; gap: 4px 12px; }
+}
 .tv-stand { width: 22%; height: 10px; margin-inline: auto; border-radius: 0 0 8px 8px; background: var(--demo-bezel); }
+
+/* The walkthrough's control bar: a solid dark strip along the foot of the picture, the state on the left and the
+   one button on the right, so both stay readable whatever the picture behind them. */
+.walk-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 8px 8px 16px; background: var(--surface-glass-strong); border-top: 1px solid var(--line); backdrop-filter: blur(10px);
+}
+.walk-state { font-size: 0.875rem; color: var(--fg-muted); min-width: 0; }
+.walk-btn {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 100px; flex: none;
+  background: var(--cta-bg); color: var(--cta-ink); font-weight: 700; font-size: 0.9rem;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.walk-btn:hover { background: var(--accent); }
+.walk-btn svg { width: 16px; height: 16px; }
 
 /* ── About ── */
 .portrait { position: relative; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line-strong); }
@@ -744,6 +767,10 @@ a.contact-link:hover .contact-icon { border-color: var(--accent-line); backgroun
 /* Case-study figure for plates and concept screens: taller on phones so a phone mockup stays legible. */
 .case-figure { aspect-ratio: 4 / 3; }
 @media (min-width: 768px) { .case-figure { aspect-ratio: 16 / 8; } }
+/* A screenshot keeps its own shape; on phones a wide one is cropped from the middle at 4:3, so it stays legible and
+   the walkthrough's control bar leaves most of it in view. */
+.case-shot { aspect-ratio: var(--ratio, 16 / 9); }
+@media (max-width: 670px) { .case-shot { aspect-ratio: 4 / 3; } }
 
 /* Page scenes: decorative WebGL with a soft glow underneath as the fallback. */
 .scene { position: relative; display: block; background: radial-gradient(closest-side, var(--glow-accent), transparent 72%); }

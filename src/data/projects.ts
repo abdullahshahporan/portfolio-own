@@ -68,7 +68,7 @@ export const projects: Project[] = [
       height: 945,
       alt: 'Sign-in screen of the KUET CSE Automation portal',
     },
-    caption: 'Sign-in screen, from the repository.',
+    caption: 'Screen recording and sign-in screen, both from the repository.',
     pending: OWNER_SECTIONS,
   },
   {
