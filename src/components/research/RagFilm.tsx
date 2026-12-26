@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useMotionPref } from '@/components/layout/MotionPreference';
-import { PauseIcon, PlayIcon, ReplayIcon, ShieldIcon } from '@/components/ui/Icons';
+import { ChevronIcon, PauseIcon, PlayIcon, ReplayIcon, ShieldIcon } from '@/components/ui/Icons';
 import { usePageVisible } from '@/components/ui/usePageVisible';
 import {
   FILM_BASE, FILM_SECONDS, filmBeats, filmDocs, filmParts, filmQuestion, filmStations, kbOrder, plantedClaim,
@@ -327,16 +327,22 @@ export function RagFilm() {
         )}
       </div>
 
+      {/* The written version. Opening it plays its entrance (CSS, film.css): the three parts rise one after another,
+          each in its part's colour, a line draws down each, and the steps slide in along it. */}
       <details className="film-transcript">
-        <summary>Read the explainer as text</summary>
-        {filmParts.map((p) => (
-          <div key={p.part}>
-            <h4>{p.part}. {p.title}</h4>
-            <ol>
-              {filmBeats.filter((b, i) => FRAMES[i].part === p.part && !b.id.startsWith('part-')).map((b) => <li key={b.id}>{b.set.caption}</li>)}
-            </ol>
-          </div>
-        ))}
+        <summary>Read the explainer as text<ChevronIcon /></summary>
+        <div className="ft-parts">
+          {filmParts.map((p, pi) => (
+            <div key={p.part} className="ft-part" data-part={p.part} style={vars({ '--p': pi })}>
+              <h4><span className="ft-n" aria-hidden="true">{p.part}</span><span className="sr-only">Part {p.part}: </span>{p.title}</h4>
+              <ol>
+                {filmBeats.filter((b, i) => FRAMES[i].part === p.part && !b.id.startsWith('part-')).map((b, i) => (
+                  <li key={b.id} style={vars({ '--i': i })}>{b.set.caption}</li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </div>
       </details>
 
       <figcaption className="note film-note">
