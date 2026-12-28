@@ -28,26 +28,36 @@ const serif = localFont({
   adjustFontFallback: 'Times New Roman',
 });
 
-const description = `${site.name}, ${site.department} at ${site.schoolShort}. ${site.lede}`;
+const description = `${site.name} (Shah Poran), ${site.department} at ${site.schoolShort}. ${site.lede}`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
-  title: { default: `${site.name}, software engineer and AI security researcher`, template: `%s | ${site.name}` },
+  title: { default: `${site.name} (Shah Poran) | Software engineer, KUET CSE`, template: `%s | ${site.name}` },
   description,
+  applicationName: site.name,
+  authors: [{ name: site.name, url: site.url }],
+  creator: site.name,
+  keywords: [...site.altNames, site.name, 'KUET', 'KUET CSE', 'software engineer', 'RAG security', 'portfolio'],
   alternates: { canonical: '/' },
-  openGraph: { type: 'profile', title: site.name, description, url: '/', siteName: site.name },
+  openGraph: { type: 'profile', title: site.name, description, url: '/', siteName: site.name, locale: 'en_US', firstName: site.firstName, lastName: site.surname },
   twitter: { card: 'summary_large_image', title: site.name, description },
-  robots: { index: true, follow: true },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
+  // Set GOOGLE_SITE_VERIFICATION on Vercel to the code Search Console gives (HTML tag method); unset, no tag.
+  ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
 };
 
 export const viewport: Viewport = { themeColor: '#0a0c10', colorScheme: 'dark' };
 
-// Person structured data with verified facts only.
-const personLd = {
-  '@context': 'https://schema.org',
+// Structured data with verified facts only: the site (so results can show its name) and a profile page about one person.
+const person = {
   '@type': 'Person',
+  '@id': `${site.url}/#person`,
   name: site.name,
+  alternateName: site.altNames,
+  givenName: site.firstName,
+  familyName: site.surname,
   url: site.url,
+  image: `${site.url}/opengraph-image.png`,
   email: `mailto:${site.email}`,
   address: { '@type': 'PostalAddress', addressLocality: 'Khulna', addressCountry: 'BD' },
   affiliation: { '@type': 'CollegeOrUniversity', name: site.school },
@@ -58,6 +68,15 @@ const personLd = {
   knowsAbout: ['Software engineering', 'Web development', 'Mobile development', 'Retrieval-augmented generation security'],
   sameAs: [site.github, site.linkedin],
 };
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', '@id': `${site.url}/#website`, url: site.url, name: site.name, alternateName: site.altNames, inLanguage: 'en' },
+    { '@type': 'ProfilePage', '@id': `${site.url}/#profile`, url: site.url, name: site.name, isPartOf: { '@id': `${site.url}/#website` }, mainEntity: person },
+  ],
+};
+// Escaped so no string in it can close the script tag.
+const structuredJson = JSON.stringify(structuredData).replace(/</g, '\\u003c');
 
 // Without JavaScript: reveal everything that animates in, list every project, and hide what needs scripts (the
 // story's and the research explainer's controls, the "Show all" button; the explainer keeps its written steps).
@@ -71,7 +90,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <noscript>
           <style>{noscriptCss}</style>
         </noscript>
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredJson }} />
       </head>
       <body>
         <a href="#main" className="skip-link">Skip to content</a>

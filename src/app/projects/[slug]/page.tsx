@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { projectBySlug, projects } from '@/data/projects';
+import { site } from '@/data/site';
 import { tvBoard } from '@/data/featured';
 import { ProjectVisual } from '@/components/projects/ProjectVisual';
 import { Walkthrough } from '@/components/projects/Walkthrough';
@@ -16,7 +17,15 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<'/projects/[slug]'>): Promise<Metadata> {
   const project = projectBySlug((await params).slug);
   if (!project) return {};
-  return { title: project.title, description: project.summary, alternates: { canonical: `/projects/${project.slug}` } };
+  const url = `/projects/${project.slug}`;
+  // Own share card details, so a shared case study does not point back at the homepage.
+  return {
+    title: project.title,
+    description: project.summary,
+    alternates: { canonical: url },
+    openGraph: { type: 'article', title: `${project.title} | ${site.name}`, description: project.summary, url, siteName: site.name, images: ['/opengraph-image.png'] },
+    twitter: { card: 'summary_large_image', title: `${project.title} | ${site.name}`, description: project.summary },
+  };
 }
 
 export default async function CaseStudy({ params }: PageProps<'/projects/[slug]'>) {

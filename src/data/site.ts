@@ -6,6 +6,8 @@ export const site = {
   // The hero sets the name on two lines; the surname takes the warm italic.
   firstName: 'Abdullah Md.',
   surname: 'ShahPoran',
+  // Other ways people write the name, for search engines (page title, description and structured data).
+  altNames: ['ShahPoran', 'Shah Poran', 'Shahporan', 'Abdullah ShahPoran', 'Abdullah Shah Poran', 'Abdullah Md Shahporan'],
   monogram: 'SP',
   school: 'Khulna University of Engineering & Technology',
   schoolShort: 'KUET',
